@@ -8,5 +8,7 @@
     get length() { return mem.size; }
   };
   try { Object.defineProperty(window, 'localStorage', { value: fake, configurable: true }); } catch (e) { /* דפדפן שלא מאפשר: הדמו לא יפעל כאן */ }
+  // בדמו אין service worker: האפליקציה מנסה לרשום אחד, ואנחנו מחליפים את הרישום בפעולה ריקה
+  try { Object.defineProperty(navigator, 'serviceWorker', { value: { register: () => Promise.resolve() }, configurable: true }); } catch (e) { /* לא קריטי */ }
   window.__DEMO__ = true;
 })();

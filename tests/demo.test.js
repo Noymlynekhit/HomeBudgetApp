@@ -29,3 +29,14 @@ test('נתוני הדמו: ארבעה מחזורים, שתי משכורות בכ
   const ids = s.docs.map(([k]) => k);
   assert.equal(new Set(ids).size, ids.length);
 });
+
+test('כל קבצי js/app נטענים ב-index.html לפי הסדר וקיימים ב-service worker', () => {
+  const root = path.join(__dirname, '..');
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+  const tags = [...html.matchAll(/<script src="(js\/app\/[\w-]+\.js)"><\/script>/g)].map(m => m[1]);
+  const onDisk = fs.readdirSync(path.join(root, 'js/app')).filter(f => f.endsWith('.js')).map(f => 'js/app/' + f).sort();
+  assert.deepEqual([...tags].sort(), onDisk, 'קובץ ב-js/app שלא נטען, או נטען קובץ שלא קיים');
+  tags.forEach(t => assert.ok(sw.includes(`'${t}'`), t + ' חסר ב-sw.js'));
+  assert.ok(sw.includes("'styles/app.css'") && html.includes('styles/app.css'));
+});
