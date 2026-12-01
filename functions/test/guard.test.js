@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { isHouseMember, validateRequest, usageDocId, withinLimit } = require('../lib/guard');
-const { generateWithFallback, generateSmart, pickModels, resetModelCache, describeGeminiError } = require('../lib/gemini');
+const { generateWithFallback, generateSmart, orderModels, pickModels, resetModelCache, describeGeminiError } = require('../lib/gemini');
 
 test('isHouseMember: רשימת חברים, אותיות גדולות וקטנות, ובית ישן', () => {
   assert.equal(isHouseMember({ memberEmails: ['a@x.com', 'B@x.com'] }, 'b@X.com'), true);
@@ -197,4 +197,18 @@ test('diagnose: בלי מפתח ובלי חיבור', async () => {
   assert.equal((await diagnose({ apiKey: '' })).key.format, 'missing');
   const d = await diagnose({ apiKey: 'AIzaX', fetchFn: async () => { throw new Error('offline'); } });
   assert.equal(d.list.ok, false); assert.ok(d.tests.every(x => !x.ok));
+});
+
+test('orderModels: טקסט מתחיל ב-lite, קובץ מתחיל במלא, והמודל שהצליח אחרון קודם', async () => {
+  resetModelCache();
+  const m = ['gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
+  assert.deepEqual(orderModels(m, [{ text: 'שאלה' }]).slice(0, 2), ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']);
+  assert.equal(orderModels(m, [{ inline_data: { mime_type: 'image/png', data: 'x' } }, { text: 'קבלה' }])[0], 'gemini-3.8-flash');
+  // אחרי שמודל הצליח, הוא מקבל עדיפות
+  const fetchFn = async (url) => url.includes('/models?')
+    ? { json: async () => ({ models: m.map(n => ({ name: 'models/' + n, supportedGenerationMethods: ['generateContent'] })) }) }
+    : { json: async () => ({ candidates: [{ content: { parts: [{ text: 'ok' }] } }] }) };
+  const first = await generateSmart({ apiKey: 'k', parts: [{ text: 'x' }], fetchFn });
+  assert.equal(first.model, 'gemini-3.5-flash-lite');
+  assert.equal(orderModels(m, [{ text: 'x' }])[0], 'gemini-3.5-flash-lite');
 });
