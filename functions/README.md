@@ -16,3 +16,6 @@ firebase deploy --only functions
 
 ## Test
 `cd functions && npm test`
+
+## askAssistant (יועץ עם כלים)
+השרת קורא את התנועות של הבית ומפעיל כלים (`functions/lib/tools.js`) שמחשבים סיכומים, השוואות ומגמות בקוד. ה-AI רק בוחר כלי ומנסח תשובה (`lib/assistant.js`). `lib/budget-logic.js` הוא עותק של `js/budget-logic.js`, ויש בדיקה שמוודאת שהם זהים. אחרי שינוי באתר: `cp js/budget-logic.js functions/lib/`.
