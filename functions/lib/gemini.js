@@ -8,7 +8,7 @@ const isDeadMessage = m => /no longer available|not found|deprecated|not support
 const defaultSleep = ms => new Promise(r => setTimeout(r, ms));
 
 // קורא ל-Gemini עם גיבוי למודלים אחרים אם המודל לא זמין. fetchFn מוזרק כדי שאפשר יהיה לבדוק.
-async function generateWithFallback({ apiKey, parts, fetchFn = fetch, models = MODELS, perCallMs = 15000, totalMs = 55000, retryDelayMs = 1500, sleep = defaultSleep, log = () => {} }) {
+async function generateWithFallback({ apiKey, parts, contents, extra, fetchFn = fetch, models = MODELS, perCallMs = 15000, totalMs = 55000, retryDelayMs = 1500, sleep = defaultSleep, log = () => {} }) {
   const started = Date.now();
   let lastError = null, bestError = null;
   let candidates = models.filter(m => !deadModels.has(m));
@@ -25,7 +25,7 @@ async function generateWithFallback({ apiKey, parts, fetchFn = fetch, models = M
           method: 'POST',
           // המפתח נשלח בכותרת ולא בכתובת, כדי שלא יישמר בלוגים
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-          body: JSON.stringify({ contents: [{ parts }] }),
+          body: JSON.stringify({ contents: contents || [{ parts }], ...(extra || {}) }),
           signal: AbortSignal.timeout(perCallMs)
         });
         data = await res.json();
@@ -51,10 +51,11 @@ async function generateWithFallback({ apiKey, parts, fetchFn = fetch, models = M
         if (code === 404) continue;
         throw lastError;
       }
-      const text = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts || []).map(p => p.text || '').join('');
-      if (!text) throw new Error('EMPTY_RESPONSE');
+      const outParts = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
+      const text = outParts.map(p => p.text || '').join('');
+      if (!text && !outParts.some(p => p.functionCall)) throw new Error('EMPTY_RESPONSE');
       log('round', round, 'model', model, 'ok', Date.now() - t0, 'ms');
-      return { text, model };
+      return { text, model, parts: outParts };
     }
     if (round === 2 || !retryable.length || Date.now() - started > totalMs - 12000) break;
     candidates = retryable;
@@ -97,7 +98,7 @@ function orderModels(models, parts) {
 }
 const CACHE_MS = 60 * 60 * 1000;
 
-async function generateSmart({ apiKey, parts, fetchFn = fetch, now = Date.now(), log = () => {} }) {
+async function generateSmart({ apiKey, parts, contents, extra, totalMs, fetchFn = fetch, now = Date.now(), log = () => {} }) {
   let models = null;
   if (modelCache.models && now - modelCache.at < CACHE_MS) models = modelCache.models;
   else {
@@ -112,7 +113,7 @@ async function generateSmart({ apiKey, parts, fetchFn = fetch, now = Date.now(),
     }
   }
   try {
-    const r = await generateWithFallback({ apiKey, parts, fetchFn, models: orderModels(models || MODELS, parts), log });
+    const r = await generateWithFallback({ apiKey, parts, contents, extra, fetchFn, ...(totalMs ? { totalMs } : {}), models: orderModels(models || MODELS, parts), log });
     lastGood = r.model;
     return r;
   } catch (e) {

@@ -694,7 +694,7 @@
     const app = initializeApp(firebaseConfig);
     window.db = getFirestore(app);
     Object.assign(window, { collection, addDoc, deleteDoc, doc, getDoc, setDoc, updateDoc, onSnapshot, query, where });
-    { const fns = getFunctions(app, 'europe-west1'); window.fbFunctions = { askGemini: httpsCallable(fns, 'askGemini', { timeout: 80000 }), aiHealth: httpsCallable(fns, 'aiHealth', { timeout: 60000 }) }; }
+    { const fns = getFunctions(app, 'europe-west1'); window.fbFunctions = { askGemini: httpsCallable(fns, 'askGemini', { timeout: 80000 }), aiHealth: httpsCallable(fns, 'aiHealth', { timeout: 60000 }), askAssistant: httpsCallable(fns, 'askAssistant', { timeout: 110000 }) }; }
     window.fbAuth = { auth: getAuth(app), onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup, signOut };
   </script>
 
@@ -1235,6 +1235,26 @@
       $('aiChatMessages').scrollTop = $('aiChatMessages').scrollHeight;
     }
 
+    let aiHistory = [];
+    // יועץ עם כלים: השרת מחשב מהנתונים האמיתיים. אם הפונקציה עוד לא פרוסה, נופלים חזרה לשיטה הישנה (שליחת תנועות המחזור).
+    async function askAssistant(question) {
+      if (window.fbFunctions && window.fbFunctions.askAssistant) {
+        try {
+          const res = await window.fbFunctions.askAssistant({ houseCode: activeHouseCode, question, history: aiHistory });
+          if (res.data && res.data.text) return res.data.text;
+          throw new Error('לא התקבלה תשובה תקינה ממודל ה-AI.');
+        } catch (e) {
+          const code = String(e.code || '');
+          if (!(code.endsWith('not-found') || code.endsWith('unavailable'))) {
+            const friendly = { 'functions/deadline-exceeded': 'השרת לא הגיב בזמן. נסו שוב בעוד רגע.', 'functions/unauthenticated': 'צריך להתחבר מחדש כדי להשתמש ביועץ.', 'functions/permission-denied': 'אין הרשאה להשתמש ביועץ בבית הזה.' };
+            throw new Error(friendly[code] || e.message || 'שגיאה בתקשורת מול ה-AI.');
+          }
+        }
+      }
+      const prompt = `אתה יועץ פיננסי חכם למשפחה. להלן נתוני התנועות של המחזור הנוכחי בפורמט JSON: ${JSON.stringify(compactTransactions())}.\nענה על השאלה הבאה בעברית, בצורה מקצועית, קצרה ונעימה: ${question}`;
+      return callGemini([{ text: prompt }]);
+    }
+
     async function sendAiMessage() {
       const input = $('aiChatInput');
       const text = input.value.trim();
@@ -1243,9 +1263,10 @@
       addChatBubble('bg-indigo-50 p-3 rounded-2xl border text-slate-800 font-bold', `<b>אתם:</b> ${esc(text)}`);
       const loading = addChatBubble('bg-white p-3 rounded-2xl border shadow-sm text-slate-400', '<b>יועץ AI:</b> מעבד את הנתונים...');
       $('aiSendBtn').disabled = true;
-      const prompt = `אתה יועץ פיננסי חכם למשפחה. להלן נתוני התנועות של המחזור הנוכחי בפורמט JSON: ${JSON.stringify(compactTransactions())}.\nענה על השאלה הבאה בעברית, בצורה מקצועית, קצרה ונעימה: ${text}`;
       try {
-        const reply = await callGemini([{ text: prompt }]);
+        const reply = await askAssistant(text);
+        aiHistory.push({ role: 'user', text }, { role: 'model', text: reply });
+        aiHistory = aiHistory.slice(-8);
         loading.className = 'bg-white p-3 rounded-2xl border shadow-sm text-slate-700';
         loading.innerHTML = `<b>יועץ AI:</b> ${aiTextToHtml(reply)}`;
       } catch (e) {

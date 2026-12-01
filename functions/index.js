@@ -5,6 +5,7 @@ const admin = require('firebase-admin');
 const { isHouseMember, validateRequest, usageDocId, withinLimit, DAILY_LIMIT, HOUSE_CODE_RE } = require('./lib/guard');
 const { generateSmart, describeGeminiError } = require('./lib/gemini');
 const { diagnose, formatDiagnosis } = require('./lib/diagnose');
+const { runAssistant } = require('./lib/assistant');
 
 admin.initializeApp();
 const db = admin.firestore();
@@ -57,4 +58,32 @@ exports.aiHealth = onCall(OPTIONS, async (request) => {
   const d = await diagnose({ apiKey: GEMINI_API_KEY.value() });
   console.log('aiHealth', JSON.stringify(d));
   return { report: formatDiagnosis(d), ok: d.tests.some(t => t.ok) };
+});
+
+// יועץ עם כלים: השרת קורא את התנועות האמיתיות ומחשב בקוד, וה-AI רק מבין את השאלה ומנסח את התשובה.
+exports.askAssistant = onCall({ ...OPTIONS, timeoutSeconds: 120 }, async (request) => {
+  const d = request.data || {};
+  if (typeof d.question !== 'string' || !d.question.trim() || d.question.length > 1000) throw new HttpsError('invalid-argument', 'שאלה לא תקינה');
+  const history = Array.isArray(d.history) ? d.history.slice(-6).filter(h => h && typeof h.text === 'string') : [];
+  const auth = await authorize(request);
+  await countUsage(auth.uid, 'assistant', 40);
+  const houseSnap = await db.doc(`registered_houses/${d.houseCode}`).get();
+  const txSnap = await db.collection('house_transactions').where('houseCode', '==', d.houseCode).limit(5000).get();
+  const transactions = txSnap.docs.map(x => x.data());
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
+  const key = GEMINI_API_KEY.value();
+  try {
+    const r = await runAssistant({
+      question: d.question.trim(), history, house: houseSnap.data(), transactions, today,
+      generate: ({ contents, extra }) => generateSmart({ apiKey: key, contents, extra, parts: [], totalMs: 40000, log: (...a) => console.log('gemini:', ...a) }),
+      log: (...a) => console.log('assistant:', ...a)
+    });
+    console.log('assistant tools:', r.toolsUsed.join(',') || '-', r.model);
+    return { text: r.text, model: r.model, toolsUsed: r.toolsUsed };
+  } catch (e) {
+    if (e.code === 'too-many-steps') throw new HttpsError('failed-precondition', 'השאלה מורכבת מדי. נסו לנסח אותה בצורה פשוטה יותר.', { reason: 'steps' });
+    const dsc = describeGeminiError(e);
+    console.error('Assistant failed', dsc.status, e.code, e.message);
+    throw new HttpsError('failed-precondition', dsc.text, { reason: dsc.status });
+  }
 });
