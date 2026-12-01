@@ -308,6 +308,11 @@ export const httpsCallable = (f, name) => async (data) => { if (name === 'aiHeal
   check('הרשאה נדחית מוצגת כשגיאה ולא עוקפת למפתח', await page.evaluate(async () => { window.__fnMode = 'denied'; try { await callGemini([{ text: 'x' }]); return false; } catch (e) { return e.message.includes('אין הרשאה'); } }));
   check('שרת לא פרוס: ללא מפתח אישי מקבלים NO_KEY', await page.evaluate(async () => { window.__fnMode = 'missing'; localStorage.removeItem('budget_gemini_key'); try { await callGemini([{ text: 'x' }]); return false; } catch (e) { return e.message === 'NO_KEY'; } }));
   await page.evaluate(() => { window.__fnMode = ''; });
+  await page.evaluate(() => { document.getElementById('aiChatModal').classList.remove('hidden'); });
+  await page.evaluate(() => toggleAiFullscreen());
+  check('היועץ הוגדל למסך מלא', await page.evaluate(() => document.getElementById('aiChatModal').classList.contains('ai-full') && document.getElementById('aiChatModal').firstElementChild.getBoundingClientRect().height > window.innerHeight * 0.85));
+  await page.evaluate(() => { toggleAiFullscreen(); });
+  check('היועץ חזר לגודל רגיל', await page.evaluate(() => !document.getElementById('aiChatModal').classList.contains('ai-full')));
   await page.evaluate(() => runAiHealth());
   check('בדיקת חיבור מציגה דוח', (await page.textContent('#aiChatMessages')).includes('gemini-2.5-flash: עובד'));
 

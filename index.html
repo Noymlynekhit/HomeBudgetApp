@@ -41,6 +41,10 @@
     .nav-btn.active .nav-dot { background: #CFECF3; }
     /* ===== מצב כהה: דורס את צבעי Tailwind שבשימוש באפליקציה ===== */
     html.dark { color-scheme: dark; }
+    /* יועץ AI במסך מלא */
+    #aiChatModal.ai-full > div { max-width: min(1100px, 100%); height: 92vh; max-height: 92vh; }
+    #aiChatModal.ai-full #aiChatMessages { height: auto; flex: 1 1 0; min-height: 0; font-size: 14px; line-height: 1.7; }
+    #aiChatModal.ai-full #aiChatInput { font-size: 14px; padding: 14px; }
     html.dark body { background-color: #0f172a; color: #e2e8f0; }
     html.dark .pastel-header { background: linear-gradient(135deg, #1e3a45 0%, #4a2a3d 100%); }
     html.dark .bg-white { background-color: #1e293b !important; }
@@ -633,7 +637,10 @@
           <div class="w-8 h-8 bg-indigo-100 text-indigo-600 rounded-xl flex items-center justify-center"><i class="fa-solid fa-robot"></i></div>
           <h3 class="text-base font-extrabold text-slate-800">יועץ פיננסי חכם (AI)</h3>
         </div>
-        <button data-close onclick="toggleAiChatModal()" aria-label="סגור" class="text-slate-400 font-bold text-xl">&times;</button>
+        <div class="flex items-center gap-3">
+          <button id="aiFullscreenBtn" onclick="toggleAiFullscreen()" aria-label="הגדל את היועץ למסך מלא" title="הגדל / הקטן" class="text-slate-400 hover:text-slate-600 text-base"><i class="fa-solid fa-expand"></i></button>
+          <button data-close onclick="toggleAiChatModal()" aria-label="סגור" class="text-slate-400 font-bold text-xl">&times;</button>
+        </div>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -870,7 +877,16 @@
       drawer.setAttribute('aria-hidden', String(isOpen));
       $('sidebarOverlay').classList.toggle('hidden', isOpen);
     }
-    function toggleAiChatModal() { $('aiChatModal').classList.toggle('hidden'); }
+    function toggleAiChatModal() {
+      const m = $('aiChatModal'), opening = m.classList.contains('hidden');
+      m.classList.toggle('hidden');
+      if (opening) {
+        // זוכרים אם בחרתם מסך מלא בפעם הקודמת
+        let full = false; try { full = localStorage.getItem('budget_ai_full') === '1'; } catch (e) {}
+        m.classList.toggle('ai-full', full);
+        $('aiFullscreenBtn').innerHTML = `<i class="fa-solid ${full ? 'fa-compress' : 'fa-expand'}"></i>`;
+      }
+    }
 
     function updateNavActive() {
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.nav === currentTab));
@@ -1185,6 +1201,14 @@
       }));
     }
 
+    function toggleAiFullscreen() {
+      const full = $('aiChatModal').classList.toggle('ai-full');
+      $('aiFullscreenBtn').innerHTML = `<i class="fa-solid ${full ? 'fa-compress' : 'fa-expand'}"></i>`;
+      $('aiFullscreenBtn').setAttribute('aria-label', full ? 'הקטן את היועץ' : 'הגדל את היועץ למסך מלא');
+      try { localStorage.setItem('budget_ai_full', full ? '1' : '0'); } catch (e) {}
+      $('aiChatMessages').scrollTop = $('aiChatMessages').scrollHeight;
+    }
+
     // בדיקת חיבור: מציגה בצ'אט מה השרת רואה מול Gemini (מפתח, מודלים זמינים וזמני תגובה)
     async function runAiHealth() {
       const bubble = addChatBubble('bg-white p-3 rounded-2xl border shadow-sm text-slate-500', '<b>בדיקת חיבור:</b> בודק מול השרת ו-Gemini (עד חצי דקה)...');
@@ -1236,7 +1260,7 @@
     async function processReceiptFile() {
       const file = $('receiptFileInput').files[0];
       if (!file) { toast("נא לבחור קובץ קבלה להעלאה.", 'error'); return; }
-      if (file.size > 8 * 1024 * 1024) { toast("הקובץ גדול מדי (עד 8MB).", 'error'); return; }
+      if (file.size > 5 * 1024 * 1024) { toast("הקובץ גדול מדי (עד 5MB). אפשר לצלם שוב באיכות נמוכה יותר.", 'error'); return; }
       const cats = houseConfig.categories || DEFAULT_CATEGORIES;
       const catList = Object.entries(cats).map(([c, s]) => `${c}: ${s.join(', ')}`).join('\n');
       const bubble = addChatBubble('bg-slate-100 p-3 rounded-2xl border text-slate-800', `<b>סריקת קבלה:</b> קורא את ${esc(file.name)}...`);
