@@ -4,8 +4,18 @@
 const fs = require('fs');
 const path = require('path');
 
+const IMPORT_RE = /https:\/\/www\.gstatic\.com\/firebasejs\/[\d.]+\/firebase-(app|auth|firestore|functions)\.js/g;
+
+// js/firebase-init.js עם מודולי Firebase מדומים במקום האמיתיים. הנתיבים יחסיים לתיקיית js/demo.
+function buildDemoInit(initJs) {
+  const out = initJs.replace(IMPORT_RE, './firebase-$1.js');
+  if (out.includes('gstatic.com/firebasejs')) throw new Error('נשארה טעינה של Firebase אמיתי');
+  return out;
+}
+
 function buildDemo(html) {
-  let out = html.replace(/https:\/\/www\.gstatic\.com\/firebasejs\/[\d.]+\/firebase-(app|auth|firestore|functions)\.js/g, './js/demo/firebase-$1.js');
+  let out = html.replace('src="js/firebase-init.js"', 'src="js/demo/firebase-init.js"');
+  if (out === html) throw new Error('לא נמצא js/firebase-init.js ב-index.html');
   out = out.replace('<link rel="manifest" href="manifest.webmanifest">', '');
   out = out.replace('<head>', '<head>\n  <script src="js/demo/shim.js"></script>');
   out = out.replace(/<title>(.*?)<\/title>/, '<title>$1 (הדגמה)</title>');
@@ -17,6 +27,7 @@ function buildDemo(html) {
 if (require.main === module) {
   const root = path.join(__dirname, '..');
   fs.writeFileSync(path.join(root, 'demo.html'), buildDemo(fs.readFileSync(path.join(root, 'index.html'), 'utf8')));
-  console.log('demo.html נוצר');
+  fs.writeFileSync(path.join(root, 'js/demo/firebase-init.js'), buildDemoInit(fs.readFileSync(path.join(root, 'js/firebase-init.js'), 'utf8')));
+  console.log('demo.html ו-js/demo/firebase-init.js נוצרו');
 }
-module.exports = { buildDemo };
+module.exports = { buildDemo, buildDemoInit };
