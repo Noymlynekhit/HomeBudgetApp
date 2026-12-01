@@ -1,5 +1,7 @@
 # HomeBudgetApp
 
+[![CI](https://github.com/Noymlynekhit/HomeBudgetApp/actions/workflows/ci.yml/badge.svg)](https://github.com/Noymlynekhit/HomeBudgetApp/actions/workflows/ci.yml)
+
 A household budget app that my partner and I use every day. It is built in Hebrew, works as an installable app on a phone, and has an AI advisor that answers questions about our real spending without making up numbers.
 
 **Live app:** https://noymlynekhit.github.io/HomeBudgetApp/
@@ -91,13 +93,17 @@ Other details of the server side (`functions/`):
 
 The business logic lives in one pure module, `js/budget-logic.js`, with no DOM and no Firebase. This is what makes it easy to test, and the same file is shared with the server (a test makes sure the two copies are identical).
 
+## Continuous integration
+
+Every pull request and every push to `main` runs all of the above on GitHub Actions (`.github/workflows/ci.yml`): unit tests, server tests, and both browser tests. A change cannot silently break the app or leave the demo out of date.
+
 ## Tech stack
 
 - **Front end:** HTML, vanilla JavaScript, Tailwind CSS (CDN), Chart.js, installable PWA with a service worker
 - **Back end:** Firebase Authentication, Firestore, Cloud Functions v2 (Node 22), Secret Manager
 - **AI:** Google Gemini with function calling
 - **Hosting:** GitHub Pages for the app, Firebase for the server
-- **Testing:** Node's built-in test runner, Playwright
+- **Testing:** Node's built-in test runner, Playwright, GitHub Actions
 
 ## Project layout
 
@@ -137,7 +143,6 @@ firebase deploy --only functions,firestore:rules
 
 - Importing credit card statements, with the matching done in code and AI used only for classification
 - Email reminders when a category reaches 80% and 100% of its budget
-- Continuous integration that runs all the tests on every pull request
 
 ## About
 
