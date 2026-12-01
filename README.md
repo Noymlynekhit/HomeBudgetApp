@@ -4,7 +4,9 @@ A household budget app that my partner and I use every day. It is built in Hebre
 
 **Live app:** https://noymlynekhit.github.io/HomeBudgetApp/
 
-> Screenshots will be added together with a demo mode that uses fake data, so no personal finances end up on GitHub.
+**Try the demo (fake data, nothing is saved):** https://noymlynekhit.github.io/HomeBudgetApp/demo.html
+
+> Screenshots will be added from the demo, so no personal finances end up on GitHub.
 
 ## Why I built it
 
@@ -82,9 +84,10 @@ Other details of the server side (`functions/`):
 
 | What | How | Count |
 | --- | --- | --- |
-| Billing cycles, recurring logic, budgets, reports, savings plans | `npm test` | 25 unit tests |
+| Billing cycles, recurring logic, budgets, reports, savings plans, demo build | `npm test` | 28 unit tests |
 | Server: auth guards, model fallback, tools, assistant loop | `cd functions && node --test test/*.test.js` | 30 tests |
 | Full app in a real browser (Playwright, fake Firebase) | `npm run test:e2e` | smoke test of the main flows |
+| The demo page in a real browser | `npm run test:e2e:demo` | 8 checks |
 
 The business logic lives in one pure module, `js/budget-logic.js`, with no DOM and no Firebase. This is what makes it easy to test, and the same file is shared with the server (a test makes sure the two copies are identical).
 
@@ -110,6 +113,10 @@ functions/              Cloud Functions (AI advisor, health check)
 tests/                  unit and browser tests
 ```
 
+## Demo mode
+
+`demo.html` is generated from `index.html` by `scripts/build-demo.js`. It is the same app, but the Firebase modules are swapped for in-memory fakes (`js/demo/`) with made-up data that is always relative to today's date. Browser storage is isolated, so visiting the demo never touches the real app's settings. The AI advisor in the demo answers from the same fake data, without a server. A test fails if `demo.html` is out of date: run `npm run build:demo` after changing `index.html`.
+
 ## Running it yourself
 
 You need your own Firebase project, because the app signs in with Firebase Auth and stores data in Firestore.
@@ -128,7 +135,6 @@ firebase deploy --only functions,firestore:rules
 
 ## What I would do next
 
-- A demo mode with sample data and a public link
 - Importing credit card statements, with the matching done in code and AI used only for classification
 - Email reminders when a category reaches 80% and 100% of its budget
 - Continuous integration that runs all the tests on every pull request
