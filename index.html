@@ -659,6 +659,7 @@
         <input type="text" id="aiChatInput" placeholder="לדוגמה: כמה הוצאתי על סופר החודש?" aria-label="שאלה ליועץ" class="flex-1 bg-slate-50 border rounded-xl p-3 text-xs font-bold focus:outline-none">
         <button id="aiSendBtn" onclick="sendAiMessage()" class="bg-slate-800 hover:bg-slate-900 text-white font-bold px-5 py-3 rounded-xl text-xs">שלח</button>
       </div>
+      <button id="aiHealthBtn" onclick="runAiHealth()" class="text-[11px] text-slate-400 hover:text-slate-600 underline self-start">בדיקת חיבור ל-AI</button>
     </div>
   </div>
 
@@ -682,7 +683,7 @@
     const app = initializeApp(firebaseConfig);
     window.db = getFirestore(app);
     Object.assign(window, { collection, addDoc, deleteDoc, doc, getDoc, setDoc, updateDoc, onSnapshot, query, where });
-    window.fbFunctions = { askGemini: httpsCallable(getFunctions(app, 'europe-west1'), 'askGemini', { timeout: 90000 }) };
+    { const fns = getFunctions(app, 'europe-west1'); window.fbFunctions = { askGemini: httpsCallable(fns, 'askGemini', { timeout: 80000 }), aiHealth: httpsCallable(fns, 'aiHealth', { timeout: 60000 }) }; }
     window.fbAuth = { auth: getAuth(app), onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup, signOut };
   </script>
 
@@ -1114,7 +1115,10 @@
         } catch (e) {
           const code = String(e.code || '');
           const serverMissing = code.endsWith('not-found') || code.endsWith('unavailable') || code.endsWith('internal') && /not.?found|failed to fetch/i.test(e.message || '');
-          if (!serverMissing) throw new Error(e.message || 'שגיאה בתקשורת מול ה-AI.');
+          if (!serverMissing) {
+            const friendly = { 'functions/deadline-exceeded': 'השרת לא הגיב בזמן. נסו שוב בעוד רגע.', 'functions/unauthenticated': 'צריך להתחבר מחדש כדי להשתמש ביועץ.', 'functions/resource-exhausted': e.message };
+            throw new Error(friendly[code] || e.message || 'שגיאה בתקשורת מול ה-AI.');
+          }
           // השרת לא זמין: ממשיכים למפתח האישי אם יש
         }
       }
@@ -1179,6 +1183,24 @@
       return getTransactionsForCurrentCycle().map(t => ({
         date: t.date, type: t.type, amount: t.amount, category: t.mainCategory, sub: t.subCategory, note: t.description
       }));
+    }
+
+    // בדיקת חיבור: מציגה בצ'אט מה השרת רואה מול Gemini (מפתח, מודלים זמינים וזמני תגובה)
+    async function runAiHealth() {
+      const bubble = addChatBubble('bg-white p-3 rounded-2xl border shadow-sm text-slate-500', '<b>בדיקת חיבור:</b> בודק מול השרת ו-Gemini (עד חצי דקה)...');
+      $('aiHealthBtn').disabled = true;
+      try {
+        if (!window.fbFunctions || !window.fbFunctions.aiHealth) throw new Error('השרת לא זמין.');
+        const res = await window.fbFunctions.aiHealth({ houseCode: activeHouseCode });
+        bubble.className = `p-3 rounded-2xl border shadow-sm text-slate-700 ${res.data.ok ? 'bg-emerald-50 border-emerald-100' : 'bg-rose-50 border-rose-100'}`;
+        bubble.innerHTML = `<b>בדיקת חיבור:</b><br><span dir="auto" class="whitespace-pre-line">${esc(res.data.report)}</span>`;
+      } catch (e) {
+        bubble.className = 'bg-rose-50 p-3 rounded-2xl border border-rose-100 text-rose-700';
+        const code = String(e.code || '');
+        bubble.innerHTML = `<b>בדיקת חיבור:</b> ${esc(code.endsWith('not-found') ? 'הפונקציה עוד לא פרוסה בשרת (צריך firebase deploy).' : e.message || 'שגיאה')}`;
+      }
+      $('aiHealthBtn').disabled = false;
+      $('aiChatMessages').scrollTop = $('aiChatMessages').scrollHeight;
     }
 
     async function sendAiMessage() {

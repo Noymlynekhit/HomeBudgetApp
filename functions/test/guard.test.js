@@ -126,3 +126,42 @@ test('generateWithFallback: כשכולם נכשלים מחזירים שגיאת 
   const fetchFn = async () => ({ json: async () => ({ error: n++ === 0 ? { code: 503, message: 'overloaded' } : { code: 404, message: 'not found' } }) });
   await assert.rejects(generateWithFallback({ apiKey: 'k', parts: [], fetchFn, models: ['a', 'b', 'c'] }), e => e.code === 503);
 });
+
+test('generateWithFallback: טיימאאוט במודל אחד עובר למודל הבא', async () => {
+  let n = 0;
+  const fetchFn = async () => { if (n++ === 0) { const e = new Error('timed out'); e.name = 'TimeoutError'; throw e; } return { json: async () => ({ candidates: [{ content: { parts: [{ text: 'ענה' }] } }] }) }; };
+  const r = await generateWithFallback({ apiKey: 'k', parts: [], fetchFn, models: ['slow', 'fast'] });
+  assert.equal(r.text, 'ענה'); assert.equal(r.model, 'fast');
+});
+
+test('generateWithFallback: אם כולם נתקעים מחזירים TIMEOUT עם הודעה ברורה', async () => {
+  const fetchFn = async () => { const e = new Error('t'); e.name = 'TimeoutError'; throw e; };
+  await assert.rejects(generateWithFallback({ apiKey: 'k', parts: [], fetchFn, models: ['a', 'b'] }), e => e.code === 'timeout' && describeGeminiError(e).status === 'timeout');
+});
+
+const { diagnose, formatDiagnosis } = require('../lib/diagnose');
+
+test('diagnose: מדווח על מפתח, מודלים וכל מודל בנפרד, בלי לחשוף את המפתח', async () => {
+  const fetchFn = async (url) => {
+    if (url.includes('/models?')) return { json: async () => ({ models: [
+      { name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent'] },
+      { name: 'models/gemini-3-flash', supportedGenerationMethods: ['generateContent'] }] }) };
+    if (url.includes('gemini-2.5-flash:')) return { json: async () => ({ error: { code: 503, message: 'overloaded' } }) };
+    return { json: async () => ({ candidates: [{ content: { parts: [{ text: 'שלום' }] } }] }) };
+  };
+  const d = await diagnose({ apiKey: 'AQ.secretvalue123', fetchFn });
+  assert.equal(d.key.format, 'AQ. (פורמט חדש)'); assert.equal(d.key.length, 17);
+  assert.equal(d.list.count, 2);
+  assert.equal(d.tests.length, 2);
+  assert.equal(d.tests.find(x => x.model === 'gemini-2.5-flash').ok, false);
+  assert.equal(d.tests.find(x => x.model === 'gemini-3-flash').ok, true);
+  const text = formatDiagnosis(d);
+  assert.ok(text.includes('❌ gemini-2.5-flash') && text.includes('✅ gemini-3-flash'));
+  assert.ok(!JSON.stringify(d).includes('secretvalue') && !text.includes('secretvalue'));
+});
+
+test('diagnose: בלי מפתח ובלי חיבור', async () => {
+  assert.equal((await diagnose({ apiKey: '' })).key.format, 'missing');
+  const d = await diagnose({ apiKey: 'AIzaX', fetchFn: async () => { throw new Error('offline'); } });
+  assert.equal(d.list.ok, false); assert.ok(d.tests.every(x => !x.ok));
+});
