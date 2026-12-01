@@ -82,14 +82,47 @@ test('generateWithFallback: אם כל המודלים עמוסים מחזירים
   await assert.rejects(generateWithFallback({ apiKey: 'k', parts: [], fetchFn, models: ['a', 'b'] }), e => e.code === 503);
 });
 
-test('pickModels: מועדפים קיימים קודם, ואז flash יציבים בגרסה יורדת, בלי preview', () => {
-  const avail = ['gemini-3-flash', 'gemini-3-flash-preview', 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-pro', 'gemini-3.5-flash', 'embedding-001'];
+test('pickModels: flash יציבים בגרסה יורדת, המלא לפני ה-lite, בלי preview/pro/embedding', () => {
+  resetModelCache();
+  const avail = ['gemini-3-flash', 'gemini-3-flash-preview', 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-pro', 'gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest', 'embedding-001'];
   const picked = pickModels(avail);
-  assert.deepEqual(picked.slice(0, 2), ['gemini-2.5-flash', 'gemini-2.5-flash-lite']); // המועדפים שקיימים
-  assert.ok(picked.includes('gemini-3.5-flash') && picked.includes('gemini-3-flash'));
+  assert.deepEqual(picked.slice(0, 3), ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-3-flash']);
+  assert.ok(picked.includes('gemini-flash-latest'));
   assert.ok(!picked.some(m => /preview|pro|embedding/.test(m)));
-  assert.ok(picked.length <= 4);
-  assert.deepEqual(pickModels(['gemini-1.5-pro']), []); // אין flash: מחזיר ריק והקורא נופל לברירת מחדל
+  assert.ok(picked.length <= 6);
+  assert.deepEqual(pickModels(['gemini-1.5-pro']), []); // אין flash: הקורא נופל לברירת מחדל
+});
+
+test('מודל שנסגר למפתחות חדשים (404) נזכר ולא מנוסה שוב', async () => {
+  resetModelCache();
+  const called = [];
+  const fetchFn = async (url) => {
+    const m = url.match(/models\/([^:]+):/)[1]; called.push(m);
+    if (m === 'old-flash') return { json: async () => ({ error: { code: 404, message: 'This model is no longer available to new users' } }) };
+    return { json: async () => ({ candidates: [{ content: { parts: [{ text: 'ok' }] } }] }) };
+  };
+  await generateWithFallback({ apiKey: 'k', parts: [], fetchFn, models: ['old-flash', 'new-flash'] });
+  await generateWithFallback({ apiKey: 'k', parts: [], fetchFn, models: ['old-flash', 'new-flash'] });
+  assert.deepEqual(called, ['old-flash', 'new-flash', 'new-flash']);
+  assert.deepEqual(pickModels(['old-flash', 'gemini-3-flash']), ['gemini-3-flash']); // לא נבחר שוב
+});
+
+test('עומס רגעי: אחרי סבב שנכשל מחכים ומנסים שוב, ומצליחים', async () => {
+  resetModelCache();
+  let n = 0, slept = 0;
+  const fetchFn = async () => (++n <= 2)
+    ? { json: async () => ({ error: { code: 503, message: 'This model is currently experiencing high demand' } }) }
+    : { json: async () => ({ candidates: [{ content: { parts: [{ text: 'סוף סוף' }] } }] }) };
+  const r = await generateWithFallback({ apiKey: 'k', parts: [], fetchFn, models: ['a', 'b'], sleep: async () => { slept++; } });
+  assert.equal(r.text, 'סוף סוף'); assert.equal(slept, 1); assert.equal(n, 3);
+});
+
+test('עומס מתמשך: אחרי שני סבבים מחזירים שגיאת עומס', async () => {
+  resetModelCache();
+  let n = 0;
+  const fetchFn = async () => { n++; return { json: async () => ({ error: { code: 503, message: 'high demand' } }) }; };
+  await assert.rejects(generateWithFallback({ apiKey: 'k', parts: [], fetchFn, models: ['a', 'b'], sleep: async () => {} }), e => e.code === 503);
+  assert.equal(n, 4);
 });
 
 test('generateSmart: שואל מה זמין, מנסה רק מודלים קיימים, ומשתמש במטמון', async () => {
