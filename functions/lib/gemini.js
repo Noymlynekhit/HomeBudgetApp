@@ -8,7 +8,7 @@ const isDeadMessage = m => /no longer available|not found|deprecated|not support
 const defaultSleep = ms => new Promise(r => setTimeout(r, ms));
 
 // קורא ל-Gemini עם גיבוי למודלים אחרים אם המודל לא זמין. fetchFn מוזרק כדי שאפשר יהיה לבדוק.
-async function generateWithFallback({ apiKey, parts, fetchFn = fetch, models = MODELS, perCallMs = 20000, totalMs = 55000, retryDelayMs = 1500, sleep = defaultSleep, log = () => {} }) {
+async function generateWithFallback({ apiKey, parts, fetchFn = fetch, models = MODELS, perCallMs = 15000, totalMs = 55000, retryDelayMs = 1500, sleep = defaultSleep, log = () => {} }) {
   const started = Date.now();
   let lastError = null, bestError = null;
   let candidates = models.filter(m => !deadModels.has(m));
@@ -87,6 +87,14 @@ function pickModels(available, preferred = MODELS, max = 6) {
 }
 
 let modelCache = { at: 0, models: null };
+let lastGood = null; // המודל האחרון שהצליח: מנסים אותו ראשון בפעם הבאה
+
+// בקשות טקסט (שאלות על התקציב) עובדות מצוין ומהר עם lite, ולכן הוא ראשון. בקשות עם קובץ (קבלה, PDF) מתחילות במודל המלא.
+function orderModels(models, parts) {
+  const hasFile = (parts || []).some(p => p && p.inline_data);
+  const rank = m => (m === lastGood ? -1 : 0) + (m.includes('lite') === !hasFile ? 0 : 1);
+  return [...models].sort((a, b) => rank(a) - rank(b));
+}
 const CACHE_MS = 60 * 60 * 1000;
 
 async function generateSmart({ apiKey, parts, fetchFn = fetch, now = Date.now(), log = () => {} }) {
@@ -104,14 +112,16 @@ async function generateSmart({ apiKey, parts, fetchFn = fetch, now = Date.now(),
     }
   }
   try {
-    return await generateWithFallback({ apiKey, parts, fetchFn, models: models || MODELS, log });
+    const r = await generateWithFallback({ apiKey, parts, fetchFn, models: orderModels(models || MODELS, parts), log });
+    lastGood = r.model;
+    return r;
   } catch (e) {
     if (e.code === 404) modelCache = { at: 0, models: null }; // הרשימה כנראה התיישנה (מודלים שנסגרו כבר מסומנים)
     throw e;
   }
 }
 
-function resetModelCache() { modelCache = { at: 0, models: null }; deadModels.clear(); }
+function resetModelCache() { modelCache = { at: 0, models: null }; deadModels.clear(); lastGood = null; }
 
 // הודעה ברורה בעברית לפי סוג השגיאה מ-Gemini, כדי שיהיה אפשר להבין מה קרה בלי לקרוא לוגים
 function describeGeminiError(e) {
@@ -128,4 +138,4 @@ function describeGeminiError(e) {
   return { status: 'unknown', text: 'שגיאה בתקשורת מול ה-AI' + (code ? ' (קוד ' + code + ')' : '') + '. נסו שוב.' };
 }
 
-module.exports = { generateWithFallback, generateSmart, listModels, pickModels, resetModelCache, describeGeminiError, MODELS };
+module.exports = { generateWithFallback, generateSmart, orderModels, listModels, pickModels, resetModelCache, describeGeminiError, MODELS };
