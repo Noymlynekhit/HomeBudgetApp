@@ -35,6 +35,13 @@
     :focus-visible { outline: 2px solid #8fb3bf; outline-offset: 2px; }
     input:focus, select:focus { border-color: #8fb3bf; box-shadow: 0 0 0 3px rgba(143,179,191,.25); }
     .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+    html, body { overflow-x: hidden; max-width: 100%; }
+    /* טלפון: 16px בשדות מונע מ-iOS להגדיל ולהזיז את הדף בזמן הקלדה */
+    @media (max-width: 767px) { input, select, textarea { font-size: 16px !important; } }
+    input[type="date"], input[type="month"] { min-width: 0; max-width: 100%; -webkit-appearance: none; appearance: none; text-align: right; }
+    input, select, textarea { scroll-margin-bottom: 120px; scroll-margin-top: 90px; }
+    /* בזמן הקלדה מסתירים את סרגל הניווט והכפתור הצף, כדי שלא יקפצו מעל המקלדת */
+    body.kb-open #bottomNav, body.kb-open #aiFab { display: none; }
     .toast-in { animation: toastIn .25s ease-out; }
     @keyframes toastIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
     .nav-btn.active { color: #1e293b; }
@@ -82,21 +89,28 @@
   <div id="toastContainer" class="fixed top-4 inset-x-0 z-[60] flex flex-col items-center gap-2 px-4 pointer-events-none"></div>
 
   <!-- Monthly Planning Modal -->
-  <div id="monthlyPlanningModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-md hidden">
-    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4 text-right border max-h-[85vh] overflow-y-auto">
-      <div class="flex justify-between items-center border-b pb-3">
-        <div>
-          <h3 class="text-base font-extrabold text-slate-800">תכנון צפי חודשי ותקרות לתחילת מחזור</h3>
-          <p class="text-xs text-slate-500">הגדירו צפי הכנסות, ופרסו תקציב לקטגוריות ראשיות או תת-קטגוריות</p>
+  <div id="monthlyPlanningModal" class="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/80 backdrop-blur-md hidden">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-lg w-full shadow-2xl text-right border flex flex-col max-h-[92vh]">
+      <div class="shrink-0 px-5 pt-4 pb-3 border-b">
+        <div class="flex justify-between items-start">
+          <div>
+            <h3 class="text-base font-bold text-slate-800">תכנון החודש</h3>
+            <p id="planModalCycle" class="text-xs text-slate-400"></p>
+          </div>
+          <button onclick="closeMonthlyPlanningModal()" aria-label="סגור" class="text-slate-400 text-2xl leading-none px-1">&times;</button>
         </div>
-        <button data-close onclick="closeMonthlyPlanningModal()" aria-label="סגור" class="text-slate-400 font-bold text-xl">&times;</button>
+        <div id="planSummary" class="grid grid-cols-3 gap-2 text-center mt-3 text-xs"></div>
       </div>
-      <div id="copyPreviousMonthBanner" class="hidden p-3 bg-indigo-50 border border-indigo-100 rounded-2xl flex justify-between items-center text-xs gap-2">
-        <span class="font-bold text-indigo-900">להעתיק את הצפי והתקציב מהחודש הקודם?</span>
-        <button onclick="copyDataFromPreviousMonth()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-3 py-1.5 rounded-xl transition whitespace-nowrap">העתק צפי קודם</button>
+      <div class="flex-1 overflow-y-auto px-5 py-4 space-y-3">
+        <div id="copyPreviousMonthBanner" class="hidden p-3 bg-slate-50 border rounded-2xl flex justify-between items-center gap-2 text-xs">
+          <span class="font-semibold text-slate-700">להעתיק צפי ותקציב מהחודש הקודם?</span>
+          <button onclick="copyDataFromPreviousMonth()" class="shrink-0 bg-slate-800 text-white font-semibold px-3 py-1.5 rounded-xl">העתקה</button>
+        </div>
+        <div id="monthlyPlanningInputsContainer" class="space-y-3 text-xs"></div>
       </div>
-      <div id="monthlyPlanningInputsContainer" class="space-y-3 text-xs"></div>
-      <button onclick="saveMonthlyPlanning()" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-3 rounded-xl transition text-xs shadow-md">שמור צפי חודשי</button>
+      <div class="shrink-0 px-5 py-3 border-t safe-bottom">
+        <button onclick="saveMonthlyPlanning()" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-semibold py-3 rounded-xl transition text-sm">שמירה</button>
+      </div>
     </div>
   </div>
 
@@ -107,7 +121,7 @@
       <div class="flex justify-between items-center border-b pb-4">
         <div class="flex items-center gap-2">
           <div class="w-9 h-9 bg-[#CFECF3] text-slate-700 rounded-xl flex items-center justify-center font-bold">🏡</div>
-          <h2 class="text-base font-extrabold text-slate-800">תפריט ניהול</h2>
+          <h2 class="text-base font-bold text-slate-800">תפריט ניהול</h2>
         </div>
         <button onclick="toggleSidebar()" aria-label="סגור תפריט" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
       </div>
@@ -266,7 +280,7 @@
   <div id="tutorialModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-md hidden">
     <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4 text-right border max-h-[85vh] overflow-y-auto">
       <div class="flex justify-between items-center border-b pb-3">
-        <h2 class="text-lg font-extrabold text-slate-800">מדריך השימוש במאזן הבית</h2>
+        <h2 class="text-lg font-bold text-slate-800">מדריך השימוש במאזן הבית</h2>
         <button data-close onclick="closeTutorialModal()" aria-label="סגור" class="text-slate-400 font-bold text-xl">&times;</button>
       </div>
       <div class="space-y-3 text-xs text-slate-600 leading-relaxed">
@@ -286,7 +300,7 @@
   <div id="budgetAlertModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-md hidden">
     <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center space-y-4 border border-rose-100">
       <div class="w-12 h-12 bg-rose-100 text-rose-600 rounded-2xl flex items-center justify-center text-xl mx-auto"><i class="fa-solid fa-triangle-exclamation"></i></div>
-      <h3 class="text-xl font-extrabold text-slate-800">התראה תקציבית</h3>
+      <h3 class="text-xl font-bold text-slate-800">התראה תקציבית</h3>
       <p class="text-sm text-slate-600 mt-2" id="budgetAlertMessage"></p>
       <button data-close onclick="closeBudgetAlert()" class="w-full bg-slate-800 text-white font-bold py-3 rounded-xl">הבנתי</button>
     </div>
@@ -302,7 +316,7 @@
       <!-- Step 1: sign in -->
       <div id="authStepSignin" class="hidden space-y-5">
         <div>
-          <h2 class="text-2xl font-extrabold text-slate-800">כניסה למאזן הבית</h2>
+          <h2 class="text-2xl font-bold text-slate-800">כניסה למאזן הבית</h2>
           <p class="text-xs text-slate-500 mt-1">התחברו לחשבון כדי לגשת לנתונים</p>
         </div>
         <button type="button" onclick="googleSignIn()" class="w-full bg-white hover:bg-slate-50 border text-slate-700 font-bold py-3 rounded-xl flex items-center justify-center gap-2 text-sm shadow-sm">
@@ -323,7 +337,7 @@
 
       <!-- Step 2: verify email -->
       <div id="authStepVerify" class="hidden space-y-4">
-        <h2 class="text-xl font-extrabold text-slate-800">אימות כתובת מייל</h2>
+        <h2 class="text-xl font-bold text-slate-800">אימות כתובת מייל</h2>
         <p class="text-xs text-slate-500 leading-relaxed">שלחנו קישור אימות אל <b id="verifyEmailAddress" dir="ltr" class="text-slate-700"></b>.<br>לחצו עליו (בדקו גם בספאם) ואז לחצו על הכפתור למטה.</p>
         <button onclick="checkEmailVerified()" class="w-full bg-slate-800 text-white font-bold py-3.5 rounded-xl shadow-lg">אימתתי, המשך</button>
         <button onclick="resendVerification()" class="w-full bg-slate-100 text-slate-700 font-bold py-2.5 rounded-xl text-xs">שלחו לי שוב</button>
@@ -333,7 +347,7 @@
       <!-- Step 3: choose / create house -->
       <div id="authStepHouse" class="hidden space-y-5">
         <div>
-          <h2 class="text-2xl font-extrabold text-slate-800">בחירת בית</h2>
+          <h2 class="text-2xl font-bold text-slate-800">בחירת בית</h2>
           <p class="text-xs text-slate-500 mt-1">מחוברים כ-<b id="houseStepUser" dir="ltr" class="text-slate-700"></b> · <button onclick="signOutAll(true)" class="underline font-bold">החלפת חשבון</button></p>
         </div>
         <div class="flex bg-slate-100 p-1 rounded-xl text-xs font-bold">
@@ -369,7 +383,7 @@
           <i class="fa-solid fa-bars"></i>
         </button>
         <div class="min-w-0">
-          <h1 id="greetingTitle" class="text-base md:text-lg font-extrabold truncate">שלום...</h1>
+          <h1 id="greetingTitle" class="text-base md:text-lg font-bold truncate">שלום...</h1>
           <p id="cycleRangeLabel" class="text-[11px] text-slate-600 font-medium">סיכום הפעילות שלכם החודש</p>
         </div>
       </div>
@@ -385,50 +399,40 @@
 
     <!-- TAB 1: OVERVIEW -->
     <div id="tabContentOverview" class="space-y-6">
-      <section class="bg-white rounded-3xl p-5 shadow-sm border grid grid-cols-2 gap-4 text-center">
-        <div class="border-l pl-2">
-          <span class="text-xs font-bold text-rose-500 flex items-center justify-center gap-1 mb-1"><i class="fa-solid fa-arrow-trend-down"></i> הוצאות</span>
-          <div id="totalExpensesDisplay" class="text-xl md:text-2xl font-extrabold text-rose-600">₪0</div>
+      <section class="bg-white rounded-3xl p-5 shadow-sm border">
+        <span class="text-xs font-semibold text-slate-400 block mb-1">מאזן המחזור</span>
+        <div id="netBalanceDisplay" class="text-3xl font-bold text-slate-800">₪0</div>
+        <div class="grid grid-cols-2 gap-3 mt-4 pt-4 border-t text-sm">
+          <div><span class="text-xs text-slate-400 block">הכנסות</span><span id="totalIncomeDisplay" class="font-semibold text-emerald-600">₪0</span></div>
+          <div><span class="text-xs text-slate-400 block">הוצאות</span><span id="totalExpensesDisplay" class="font-semibold text-slate-700">₪0</span></div>
         </div>
-        <div>
-          <span class="text-xs font-bold text-emerald-600 flex items-center justify-center gap-1 mb-1"><i class="fa-solid fa-arrow-trend-up"></i> הכנסות</span>
-          <div id="totalIncomeDisplay" class="text-xl md:text-2xl font-extrabold text-emerald-600">₪0</div>
-        </div>
-      </section>
-
-      <section class="bg-white rounded-3xl p-5 shadow-sm border flex items-center justify-between">
-        <div>
-          <span class="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-1">תזרים נטו (מאזן לחודש)</span>
-          <div id="netBalanceDisplay" class="text-2xl font-extrabold text-slate-800">₪0</div>
-        </div>
-        <div class="p-3.5 bg-[#CFECF3]/40 text-slate-700 rounded-2xl"><i class="fa-solid fa-wallet text-2xl"></i></div>
       </section>
 
       <section id="statusCard" class="bg-white rounded-3xl p-5 shadow-sm border space-y-3"></section>
 
-      <button onclick="switchMainTab('add')" class="w-full bg-[#8fb3bf] hover:bg-[#789ca8] text-white font-bold py-4 rounded-2xl shadow-md flex items-center justify-center gap-2 text-sm transition">
-        <i class="fa-solid fa-circle-plus text-lg"></i><span>הזנת תנועה חדשה מהירה</span>
+      <button onclick="switchMainTab('add')" class="w-full bg-white border border-[#8fb3bf] text-[#4f7f8e] hover:bg-[#8fb3bf]/10 font-semibold py-3 rounded-2xl flex items-center justify-center gap-2 text-sm transition">
+        <i class="fa-solid fa-circle-plus"></i><span>הזנת תנועה חדשה</span>
       </button>
 
       <section class="bg-white rounded-3xl p-5 shadow-sm border space-y-4">
         <div class="flex justify-between items-center">
-          <h2 class="text-base font-bold text-slate-800 flex items-center gap-2"><i class="fa-solid fa-chart-line text-indigo-500"></i> תכנון חודשי (צפי מול ביצוע)</h2>
-          <button onclick="openMonthlyPlanningModal()" class="text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold px-3 py-1.5 rounded-xl transition">ערוך צפי ותקרות</button>
+          <h2 class="text-base font-bold text-slate-800 flex items-center gap-2"><i class="fa-solid fa-chart-line text-slate-400"></i> תכנון חודשי</h2>
+          <button onclick="openMonthlyPlanningModal()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-1.5 rounded-xl transition">עריכה</button>
         </div>
         <div id="monthlyPlanOverviewContainer" class="space-y-3"></div>
       </section>
 
       <section class="bg-white rounded-3xl p-5 shadow-sm border space-y-4">
         <div class="flex justify-between items-center">
-          <h2 class="text-base font-bold text-slate-800 flex items-center gap-2"><i class="fa-solid fa-piggy-bank text-emerald-600"></i> קופות ויעדי חיסכון</h2>
-          <button onclick="promptCreateSavingsGoal()" class="text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold px-3 py-1.5 rounded-xl transition">+ יעד חדש</button>
+          <h2 class="text-base font-bold text-slate-800 flex items-center gap-2"><i class="fa-solid fa-piggy-bank text-slate-400"></i> קופות ויעדי חיסכון</h2>
+          <button onclick="promptCreateSavingsGoal()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-1.5 rounded-xl transition">+ יעד חדש</button>
         </div>
         <div id="savingsGoalsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
       </section>
 
       <section class="bg-white rounded-3xl p-5 shadow-sm border space-y-4">
         <div class="flex justify-between items-center">
-          <h2 class="text-base font-bold text-slate-800 flex items-center gap-2"><i class="fa-solid fa-clock-rotate-left text-[#8fb3bf]"></i> תנועות אחרונות</h2>
+          <h2 class="text-base font-bold text-slate-800 flex items-center gap-2"><i class="fa-solid fa-clock-rotate-left text-slate-400"></i> תנועות אחרונות</h2>
           <button onclick="switchMainTab('details')" class="text-xs text-[#6f98a6] font-bold hover:underline">לכל הפירוט &larr;</button>
         </div>
         <div id="recentTransactionsContainer" class="space-y-3"></div>
@@ -436,7 +440,7 @@
     </div>
 
     <!-- TAB 2: ADD / EDIT TRANSACTION -->
-    <div id="tabContentAdd" class="hidden max-w-xl mx-auto w-full">
+    <div id="tabContentAdd" class="hidden max-w-xl mx-auto w-full pb-28">
       <section class="bg-white rounded-3xl p-6 shadow-sm border">
         <h2 id="transactionFormTitle" class="text-lg font-bold text-slate-800 mb-5 flex items-center gap-2 border-b pb-3">
           <i class="fa-solid fa-circle-plus text-[#8fb3bf]"></i> <span>הזנת תנועה חדשה למאזן</span>
@@ -561,7 +565,7 @@
           <div id="periodKindBar" role="tablist" aria-label="סוג תקופה" class="flex gap-1.5 text-xs font-bold"></div>
           <div class="flex items-center justify-between gap-2">
             <button onclick="stepReportPeriod(1)" aria-label="התקופה הבאה" class="w-10 h-10 rounded-xl border bg-slate-50 hover:bg-slate-100 text-slate-600"><i class="fa-solid fa-chevron-right"></i></button>
-            <div class="text-center"><div id="periodTitle" class="font-extrabold text-slate-800 text-base"></div><div id="periodSub" class="text-[11px] text-slate-400"></div></div>
+            <div class="text-center"><div id="periodTitle" class="font-bold text-slate-800 text-base"></div><div id="periodSub" class="text-[11px] text-slate-400"></div></div>
             <button onclick="stepReportPeriod(-1)" aria-label="התקופה הקודמת" class="w-10 h-10 rounded-xl border bg-slate-50 hover:bg-slate-100 text-slate-600"><i class="fa-solid fa-chevron-left"></i></button>
           </div>
         </div>
@@ -603,9 +607,9 @@
       <section id="reportViewTypes" class="bg-white rounded-3xl p-5 shadow-sm border hidden space-y-4">
         <h2 class="text-sm font-bold text-slate-800 mb-3 flex items-center gap-2"><i class="fa-solid fa-wallet text-[#8fb3bf]"></i> פירוט סוגי הוצאות</h2>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div class="bg-slate-50 p-4 rounded-2xl border flex justify-between items-center"><span class="text-xs font-bold text-slate-600">קבועות</span><span id="fixedExpensesTotal" class="font-extrabold text-slate-800 text-base">₪0</span></div>
-          <div class="bg-slate-50 p-4 rounded-2xl border flex justify-between items-center"><span class="text-xs font-bold text-slate-600">משתנות</span><span id="variableExpensesTotal" class="font-extrabold text-slate-800 text-base">₪0</span></div>
-          <div class="bg-amber-50/50 p-4 rounded-2xl border border-amber-100 flex justify-between items-center"><span class="text-xs font-bold text-amber-800">בלת"מ</span><span id="unplannedExpensesTotal" class="font-extrabold text-amber-700 text-base">₪0</span></div>
+          <div class="bg-slate-50 p-4 rounded-2xl border flex justify-between items-center"><span class="text-xs font-bold text-slate-600">קבועות</span><span id="fixedExpensesTotal" class="font-bold text-slate-800 text-base">₪0</span></div>
+          <div class="bg-slate-50 p-4 rounded-2xl border flex justify-between items-center"><span class="text-xs font-bold text-slate-600">משתנות</span><span id="variableExpensesTotal" class="font-bold text-slate-800 text-base">₪0</span></div>
+          <div class="bg-amber-50/50 p-4 rounded-2xl border border-amber-100 flex justify-between items-center"><span class="text-xs font-bold text-amber-800">בלת"מ</span><span id="unplannedExpensesTotal" class="font-bold text-amber-700 text-base">₪0</span></div>
         </div>
         <p class="text-[11px] text-slate-400">הסיווג נקבע בעת הזנת ההוצאה. תנועות ישנות שלא סווגו נספרות כ"משתנות" בעריכה.</p>
       </section>
@@ -613,14 +617,14 @@
   </main>
 
   <!-- Floating AI button -->
-  <div class="fixed bottom-20 left-4 z-40 safe-bottom">
+  <div id="aiFab" class="fixed bottom-20 left-4 z-40 safe-bottom">
     <button onclick="toggleAiChatModal()" aria-label="יועץ פיננסי חכם" class="w-14 h-14 bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white rounded-full shadow-2xl flex items-center justify-center text-2xl transition transform hover:scale-105">
       <i class="fa-solid fa-wand-magic-sparkles"></i>
     </button>
   </div>
 
   <!-- Bottom navigation -->
-  <nav class="fixed bottom-0 inset-x-0 z-40 bg-white border-t shadow-[0_-4px_20px_rgba(0,0,0,.05)] safe-bottom" aria-label="ניווט ראשי">
+  <nav id="bottomNav" class="fixed bottom-0 inset-x-0 z-40 bg-white border-t shadow-[0_-4px_20px_rgba(0,0,0,.05)] safe-bottom" aria-label="ניווט ראשי">
     <div class="max-w-4xl mx-auto grid grid-cols-4 text-[11px] font-bold text-slate-400">
       <button data-nav="overview" onclick="switchMainTab('overview')" class="nav-btn flex flex-col items-center gap-0.5 py-2"><span class="nav-dot w-12 h-7 rounded-full flex items-center justify-center text-base"><i class="fa-solid fa-house"></i></span>בית</button>
       <button data-nav="add" onclick="switchMainTab('add')" class="nav-btn flex flex-col items-center gap-0.5 py-2"><span class="nav-dot w-12 h-7 rounded-full flex items-center justify-center text-base"><i class="fa-solid fa-circle-plus"></i></span>הוספה</button>
@@ -635,7 +639,7 @@
       <div class="flex justify-between items-center border-b pb-3">
         <div class="flex items-center gap-2">
           <div class="w-8 h-8 bg-indigo-100 text-indigo-600 rounded-xl flex items-center justify-center"><i class="fa-solid fa-robot"></i></div>
-          <h3 class="text-base font-extrabold text-slate-800">יועץ פיננסי חכם (AI)</h3>
+          <h3 class="text-base font-bold text-slate-800">יועץ פיננסי חכם (AI)</h3>
         </div>
         <div class="flex items-center gap-3">
           <button id="aiFullscreenBtn" onclick="toggleAiFullscreen()" aria-label="הגדל את היועץ למסך מלא" title="הגדל / הקטן" class="text-slate-400 hover:text-slate-600 text-base"><i class="fa-solid fa-expand"></i></button>
@@ -981,7 +985,7 @@
       const kpi = (label, value, cls, extra, delta) => `
         <div class="bg-white rounded-3xl p-4 shadow-sm border space-y-1">
           <div class="text-[11px] font-bold text-slate-400">${label}</div>
-          <div class="text-2xl font-extrabold ${cls}">${value}</div>
+          <div class="text-2xl font-bold ${cls}">${value}</div>
           ${extra ? `<div class="text-[11px] text-slate-500">${extra}</div>` : ''}
           <div>${delta}</div>
         </div>`;
@@ -999,7 +1003,7 @@
       const changeList = (title, list, cls, arrow) => `
         <div class="rounded-2xl border p-3 space-y-2">
           <div class="text-xs font-bold ${cls}">${arrow} ${title}</div>
-          ${list.length ? list.map(r => `<div class="flex justify-between items-center gap-2"><span class="font-semibold text-slate-700 truncate">${CATEGORY_ICONS[r.cat] || '📁'} ${esc(r.cat)}</span><span class="font-extrabold ${cls} shrink-0">${r.diff > 0 ? '+' : '−'}${money(Math.abs(r.diff))}${r.isNew ? ' <span class="text-[10px] font-bold">(חדש)</span>' : ''}</span></div>`).join('') : `<div class="text-xs text-slate-400">אין שינוי משמעותי</div>`}
+          ${list.length ? list.map(r => `<div class="flex justify-between items-center gap-2"><span class="font-semibold text-slate-700 truncate">${CATEGORY_ICONS[r.cat] || '📁'} ${esc(r.cat)}</span><span class="font-bold ${cls} shrink-0">${r.diff > 0 ? '+' : '−'}${money(Math.abs(r.diff))}${r.isNew ? ' <span class="text-[10px] font-bold">(חדש)</span>' : ''}</span></div>`).join('') : `<div class="text-xs text-slate-400">אין שינוי משמעותי</div>`}
         </div>`;
       $('periodChangesCard').classList.toggle('hidden', !hasPrev);
       if (hasPrev) $('periodChanges').innerHTML = changeList('עלו הכי הרבה', up, 'text-rose-600', '▲') + changeList('ירדו הכי הרבה', down, 'text-emerald-600', '▼');
@@ -1031,7 +1035,7 @@
         const share = total > 0 ? Math.round(r.cur / total * 100) : 0;
         const ch = r.isNew ? '<span class="text-slate-500">חדש</span>' : r.pct === null || !hasPrev ? '' : r.pct === 0 ? '<span class="text-slate-400">ללא שינוי</span>' : `<span class="font-bold ${r.diff > 0 ? 'text-rose-600' : 'text-emerald-600'}">${r.diff > 0 ? '▲' : '▼'} ${Math.abs(r.pct)}%</span>`;
         return `<div class="space-y-1">
-          <div class="flex justify-between items-center gap-2"><span class="font-semibold text-slate-700 truncate">${CATEGORY_ICONS[r.cat] || '📁'} ${esc(r.cat)}</span><span class="shrink-0"><span class="font-extrabold text-slate-800">${money(r.cur)}</span> <span class="text-[11px] text-slate-400">· ${share}%</span></span></div>
+          <div class="flex justify-between items-center gap-2"><span class="font-semibold text-slate-700 truncate">${CATEGORY_ICONS[r.cat] || '📁'} ${esc(r.cat)}</span><span class="shrink-0"><span class="font-bold text-slate-800">${money(r.cur)}</span> <span class="text-[11px] text-slate-400">· ${share}%</span></span></div>
           <div class="h-2 bg-slate-100 rounded-full overflow-hidden" role="img" aria-label="${esc(r.cat)} ${share}% מההוצאות"><div class="h-full bg-[#8fb3bf]" style="width:${share}%"></div></div>
           <div class="text-[11px] h-4">${ch}</div>
         </div>`;
@@ -1201,6 +1205,10 @@
       }));
     }
 
+    document.addEventListener('input', e => { if (e.target.closest && e.target.closest('#monthlyPlanningModal')) updatePlanSummary(); });
+    // מסתירים את הניווט והכפתור הצף בזמן הקלדה, כדי שהדף לא יקפוץ מעל המקלדת
+    document.addEventListener('focusin', e => { if (e.target.matches && e.target.matches('input, select, textarea')) document.body.classList.add('kb-open'); });
+    document.addEventListener('focusout', () => { setTimeout(() => { const a = document.activeElement; if (!(a && a.matches && a.matches('input, select, textarea'))) document.body.classList.remove('kb-open'); }, 50); });
     function toggleAiFullscreen() {
       const full = $('aiChatModal').classList.toggle('ai-full');
       $('aiFullscreenBtn').innerHTML = `<i class="fa-solid ${full ? 'fa-compress' : 'fa-expand'}"></i>`;
@@ -1474,12 +1482,15 @@
       const prevPlan = (houseConfig.monthlyPlans || {})[shiftMonth(monthKey, -1)];
       $('copyPreviousMonthBanner').classList.toggle('hidden', !prevPlan);
 
-      let html = `<div class="p-3.5 bg-indigo-50/70 rounded-2xl border border-indigo-100 mb-3">
-        <label for="planIncomeInput" class="block font-bold text-indigo-900 mb-1.5">צפי הכנסות כולל למחזור ${esc(monthKey)}</label>
-        <input type="number" step="0.01" min="0" inputmode="decimal" id="planIncomeInput" value="${esc(currentPlans.expectedIncome || '')}" placeholder="12000" class="w-full bg-white border rounded-xl p-2.5 font-bold text-sm focus:outline-none">
+      $('planModalCycle').textContent = `מחזור ${monthKey}`;
+      let html = `<div>
+        <label for="planIncomeInput" class="block text-xs font-semibold text-slate-600 mb-1">צפי הכנסות למחזור</label>
+        <div class="relative"><input type="number" step="0.01" min="0" inputmode="decimal" id="planIncomeInput" value="${esc(currentPlans.expectedIncome || '')}" placeholder="12000" class="w-full bg-slate-50 border rounded-xl py-2.5 pr-3 pl-8 font-semibold text-sm focus:outline-none"><span class="absolute left-3 top-2.5 text-slate-400 font-semibold">₪</span></div>
       </div>
-      <p class="font-extrabold text-slate-700 mt-3 mb-1">צפי ותקרות לפי קטגוריות ותתי-קטגוריות:</p>
-      <p class="text-[11px] text-slate-400 mb-2">סכום הקטגוריה מתעדכן אוטומטית מסכום התקרות, אלא אם הזנתם אותו ידנית. התקרות נשמרות לכל חודש בנפרד, ואפשר להזין 0 במפורש.</p>`;
+      <div class="pt-1">
+        <p class="text-xs font-semibold text-slate-600">תקציב לפי קטגוריה</p>
+        <p class="text-[11px] text-slate-400">אפשר להזין סכום לקטגוריה, או לפתוח אותה ולהגדיר תקרה לכל תת-קטגוריה (הסכום יחושב לבד).</p>
+      </div>`;
 
       const cats = catsNow();
       Object.keys(cats).forEach((cat, i) => {
@@ -1490,29 +1501,39 @@
         else if (subSum > 0) savedCatVal = subSum;
 
         html += `
-          <div class="bg-slate-50 rounded-2xl border overflow-hidden mb-2.5">
-            <div onclick="this.nextElementSibling.classList.toggle('hidden')" class="p-3.5 flex justify-between items-center cursor-pointer hover:bg-slate-100/80">
-              <div class="flex items-center gap-2 font-bold text-slate-800"><span>${CATEGORY_ICONS[cat] || '📁'}</span><span>${esc(cat)}</span></div>
+          <div class="bg-slate-50/60 rounded-2xl border overflow-hidden">
+            <div onclick="this.nextElementSibling.classList.toggle('hidden')" class="px-3.5 py-3 flex justify-between items-center cursor-pointer hover:bg-slate-100/80">
+              <div class="flex items-center gap-2 font-semibold text-slate-800 text-sm"><span>${CATEGORY_ICONS[cat] || '📁'}</span><span>${esc(cat)}</span></div>
               <div class="flex items-center gap-2" onclick="event.stopPropagation()">
-                <input type="number" step="0.01" min="0" inputmode="decimal" data-cat="${esc(cat)}" id="main_input_${i}" ${manualCats.has(cat) ? 'data-manual-override="true"' : ''} oninput="markCategoryAsManual(${i})" class="plan-cat-input w-28 bg-white border rounded-lg p-1.5 text-center font-bold text-xs" value="${esc(savedCatVal)}" placeholder="סכום ראשי" aria-label="צפי ל${esc(cat)}">
+                <input type="number" step="0.01" min="0" inputmode="decimal" data-cat="${esc(cat)}" id="main_input_${i}" ${manualCats.has(cat) ? 'data-manual-override="true"' : ''} oninput="markCategoryAsManual(${i})" class="plan-cat-input w-28 bg-white border rounded-lg p-2 text-center font-semibold text-sm" placeholder="₪" value="${esc(savedCatVal)}" placeholder="סכום ראשי" aria-label="צפי ל${esc(cat)}">
                 <i class="fa-solid fa-chevron-down text-slate-400 text-xs mr-1"></i>
               </div>
             </div>
             <div class="hidden bg-white p-3 border-t space-y-2">
-              <p class="text-[11px] font-bold text-slate-400 mb-1">תקרות לתת-קטגוריות:</p>`;
+              <p class="text-[11px] font-semibold text-slate-400 mb-1">תקרה לכל תת-קטגוריה</p>`;
         subs.forEach(sub => {
           html += `
               <div class="flex items-center justify-between bg-slate-50 p-2 rounded-xl border">
                 <span class="text-slate-700 font-medium text-xs">${esc(sub)}</span>
-                <input type="number" step="0.01" min="0" inputmode="decimal" data-main="${esc(cat)}" data-sub="${esc(sub)}" oninput="recalculateMainCategory(${i})" class="plan-sub-input w-24 bg-white border rounded-lg p-1 text-center font-bold text-xs" value="${esc(caps[`${cat} > ${sub}`] !== undefined ? caps[`${cat} > ${sub}`] : '')}" placeholder="תקרה" aria-label="תקרה ל${esc(sub)}">
+                <input type="number" step="0.01" min="0" inputmode="decimal" data-main="${esc(cat)}" data-sub="${esc(sub)}" oninput="recalculateMainCategory(${i})" class="plan-sub-input w-24 bg-white border rounded-lg p-1.5 text-center font-semibold text-sm" value="${esc(caps[`${cat} > ${sub}`] !== undefined ? caps[`${cat} > ${sub}`] : '')}" placeholder="תקרה" aria-label="תקרה ל${esc(sub)}">
               </div>`;
         });
         html += `</div></div>`;
       });
       container.innerHTML = html;
+      updatePlanSummary();
       show('monthlyPlanningModal');
     }
 
+    function updatePlanSummary() {
+      const inc = parseFloat(($('planIncomeInput') || {}).value) || 0;
+      let planned = 0;
+      document.querySelectorAll('.plan-cat-input').forEach(inp => { planned += parseFloat(inp.value) || 0; });
+      const left = inc - planned;
+      const cell = (label, val, cls) => `<div class="bg-slate-50 rounded-xl border py-2"><div class="text-[11px] text-slate-400">${label}</div><div class="text-sm font-semibold ${cls}">${money(val)}</div></div>`;
+      $('planSummary').innerHTML = cell('צפי הכנסות', inc, 'text-slate-800') + cell('מתוכנן', planned, 'text-slate-800') +
+        cell(left < 0 ? 'מעל ההכנסה' : 'לא מתוכנן', Math.abs(left), left < 0 ? 'text-rose-600' : 'text-emerald-600');
+    }
     function recalculateMainCategory(i) {
       const cat = Object.keys(catsNow())[i];
       let sum = 0;
@@ -1684,7 +1705,7 @@
             <div class="text-[11px] text-slate-500 truncate">${esc(r.mainCategory)} · ${esc(r.subCategory)} · כל ${esc(r.dayOfMonth)} בחודש${r.endCycle ? (r.endCycle < cycleKeyForDate(localDateStr(), houseConfig.cycleStartDay || 10) ? ' · הסתיימה' : ' · עד ' + esc(r.endCycle)) : ''}</div>
           </div>
           <div class="flex items-center gap-1 shrink-0">
-            <span class="font-extrabold ${r.type === 'expense' ? 'text-rose-600' : 'text-emerald-600'}">${money(r.type === 'expense' ? -r.amount : r.amount)}</span>
+            <span class="font-bold ${r.type === 'expense' ? 'text-rose-600' : 'text-emerald-600'}">${money(r.type === 'expense' ? -r.amount : r.amount)}</span>
             <button onclick="editRecurringAmount(${i})" aria-label="ערוך סכום" class="text-indigo-500 px-1.5"><i class="fa-solid fa-pen"></i></button>
             <button onclick="deleteRecurring(${i})" aria-label="עצור" class="text-rose-500 px-1.5"><i class="fa-regular fa-trash-can"></i></button>
           </div>
@@ -2304,7 +2325,7 @@
       $('totalExpensesDisplay').textContent = r.totalExpenses > 0 ? money(-r.totalExpenses) : money(0);
       const netEl = $('netBalanceDisplay');
       netEl.textContent = money(net);
-      netEl.className = `text-2xl font-extrabold ${net < 0 ? 'text-rose-600' : net > 0 ? 'text-emerald-600' : 'text-slate-800'}`;
+      netEl.className = `text-3xl font-bold ${net < 0 ? 'text-rose-600' : net > 0 ? 'text-emerald-600' : 'text-slate-800'}`;
 
       $('fixedExpensesTotal').textContent = money(r.fixedTotal);
       $('variableExpensesTotal').textContent = money(r.variableTotal);
@@ -2334,27 +2355,38 @@
         return;
       }
 
-      let html = `<div class="flex justify-between items-center text-xs font-bold text-slate-600 bg-slate-50 p-2.5 rounded-xl border"><span>צפי הכנסות: ${money(plans.expectedIncome || 0)}</span><span class="text-emerald-700">בפועל: ${money(totalIncome)}</span></div>`;
       const catsData = catsNow();
       const caps = getSubCaps(houseConfig, monthKey);
       const catBudgets = effectiveBudgets(plans, caps);
       // קטגוריות עם הוצאות אבל בלי צפי מוצגות בסוף, כדי שלא יוסתרו
       const unplanned = Object.keys(catTotals || {}).filter(c => catBudgets[c] === undefined && catTotals[c] > 0);
-      const catKeys = [...Object.keys(catBudgets), ...unplanned];
+      const rows = [...Object.keys(catBudgets), ...unplanned].map(cat => {
+        const noPlan = catBudgets[cat] === undefined;
+        const expected = catBudgets[cat] || 0;
+        const actual = catTotals[cat] || 0;
+        const over = !noPlan && actual > expected;
+        const pct = noPlan ? 100 : expected > 0 ? Math.min(100, Math.round((actual / expected) * 100)) : 0;
+        return { cat, noPlan, expected, actual, over, pct };
+      });
+      // חריגות קודם, אחר כך הכי קרובות לתקרה, ובסוף קטגוריות בלי צפי
+      rows.sort((a, b) => (b.over - a.over) || (a.noPlan - b.noPlan) || (b.pct - a.pct));
 
-      if (catKeys.length === 0) {
+      const planned = rows.reduce((s, r) => s + (r.noPlan ? 0 : r.expected), 0);
+      let html = `<div class="flex flex-wrap justify-between gap-x-4 gap-y-1 text-xs text-slate-500 px-1">
+        <span>צפי הכנסות <b class="text-slate-700">${money(plans.expectedIncome || 0)}</b></span>
+        <span>בפועל <b class="text-slate-700">${money(totalIncome)}</b></span>
+        <span>מתוכנן להוצאות <b class="text-slate-700">${money(planned)}</b></span>
+      </div>`;
+
+      if (rows.length === 0) {
         html += `<div class="text-center py-2 text-slate-400 text-xs">לא הוגדרו יעדי הוצאה לקטגוריות.</div>`;
       } else {
-        html += `<div class="space-y-2.5 pt-1">`;
-        catKeys.forEach(cat => {
-          const noPlan = catBudgets[cat] === undefined;
-          const expected = catBudgets[cat] || 0; // 0 = לא מתכננים להוציא
-          const actual = catTotals[cat] || 0;
-          const pct = noPlan ? 100 : expected > 0 ? Math.min(100, Math.round((actual / expected) * 100)) : 0;
-          let barColor = "bg-indigo-500";
-          if (noPlan) barColor = "bg-slate-400";
-          else if (actual > expected) barColor = "bg-rose-500";
-          else if (pct >= 75) barColor = "bg-amber-400";
+        html += `<div class="space-y-2">`;
+        rows.forEach(({ cat, noPlan, expected, actual, over, pct }) => {
+          let barColor = 'bg-indigo-400';
+          if (noPlan) barColor = 'bg-slate-300';
+          else if (over) barColor = 'bg-rose-400';
+          else if (pct >= 85) barColor = 'bg-amber-400';
 
           const subs = catsData[cat] || [];
           const priority = (spent, cap) => {
@@ -2368,36 +2400,30 @@
             priority(subCatTotals[`${cat} > ${a}`] || 0, caps[`${cat} > ${a}`] || 0) -
             priority(subCatTotals[`${cat} > ${b}`] || 0, caps[`${cat} > ${b}`] || 0));
 
+          const chip = over ? `<span class="shrink-0 text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 rounded-full px-2 py-0.5">חריגה ${money(actual - expected)}</span>` : '';
           html += `
-            <div class="bg-slate-50 rounded-2xl border overflow-hidden">
-              <div onclick="this.nextElementSibling.nextElementSibling.classList.toggle('hidden')" class="p-3 flex justify-between items-center cursor-pointer hover:bg-slate-100/80">
-                <div class="flex items-center gap-2 font-bold text-slate-800 text-xs"><span>${CATEGORY_ICONS[cat] || '📁'}</span><span>${esc(cat)}</span></div>
-                <div class="flex items-center gap-3 text-xs">
-                  <span class="font-extrabold ${!noPlan && actual > expected ? 'text-rose-600' : 'text-slate-700'}">בפועל: ${money(actual)} / ${noPlan ? 'ללא צפי' : 'צפי: ' + money(expected)}</span>
-                  <i class="fa-solid fa-chevron-down text-slate-400 text-[10px]"></i>
+            <div class="rounded-2xl border bg-slate-50/60 overflow-hidden">
+              <div onclick="this.nextElementSibling.classList.toggle('hidden')" class="px-3.5 py-3 cursor-pointer hover:bg-slate-100/70">
+                <div class="flex justify-between items-center gap-2">
+                  <div class="flex items-center gap-2 text-sm font-semibold text-slate-800 min-w-0"><span>${CATEGORY_ICONS[cat] || '📁'}</span><span class="truncate">${esc(cat)}</span>${chip}</div>
+                  <div class="flex items-center gap-2 text-xs text-slate-500 whitespace-nowrap">
+                    <span><b class="text-slate-800 font-semibold">${money(actual)}</b> ${noPlan ? '· ללא צפי' : '/ ' + money(expected)}</span>
+                    <i class="fa-solid fa-chevron-down text-slate-300 text-[10px]"></i>
+                  </div>
                 </div>
+                <div class="h-1.5 w-full bg-slate-200 rounded-full overflow-hidden mt-2"><div class="${barColor} h-full rounded-full" style="width: ${pct}%"></div></div>
               </div>
-              <div class="h-2 w-full bg-slate-200 overflow-hidden"><div class="${barColor} h-full" style="width: ${pct}%"></div></div>
-              <div class="hidden bg-white p-3 border-t space-y-2">`;
-
+              <div class="hidden bg-white px-3.5 py-2 border-t divide-y">`;
           sortedSubs.forEach(sub => {
             const capKey = `${cat} > ${sub}`;
             const hasCap = caps[capKey] !== undefined;
             const subCap = hasCap ? caps[capKey] : 0;
             const subSpent = subCatTotals[capKey] || 0;
-            const subPct = subCap > 0 ? Math.min(100, Math.round((subSpent / subCap) * 100)) : (subSpent > 0 ? 100 : 0);
             const subOver = hasCap && subSpent > subCap;
-            let subBarColor = "bg-emerald-500";
-            if (subOver) subBarColor = "bg-rose-500";
-            else if (subPct >= 75 && subSpent < subCap) subBarColor = "bg-amber-400";
-            else if (subSpent === 0 && !hasCap) subBarColor = "bg-slate-200";
             html += `
-              <div class="p-2.5 bg-slate-50 rounded-xl border text-xs space-y-1">
-                <div class="flex justify-between font-bold text-slate-700">
-                  <span>${esc(sub)}</span>
-                  <span class="text-[11px] ${subOver ? 'text-rose-600 font-extrabold' : 'text-slate-600'}">בפועל: ${money(subSpent)} ${hasCap ? `/ תקרה: ${money(subCap)}` : ''}</span>
-                </div>
-                <div class="h-1.5 w-full bg-slate-200 rounded-full overflow-hidden"><div class="${subBarColor} h-full" style="width: ${subSpent > 0 || hasCap ? Math.max(subPct, 5) : 0}%"></div></div>
+              <div class="flex justify-between items-center py-2 text-xs">
+                <span class="text-slate-700">${esc(sub)}</span>
+                <span class="${subOver ? 'text-rose-600 font-semibold' : 'text-slate-500'}">${money(subSpent)}${hasCap ? ` / ${money(subCap)}` : ''}</span>
               </div>`;
           });
           html += `</div></div>`;
@@ -2430,9 +2456,9 @@
       }).join('');
       box.innerHTML = head + `
         <div class="grid grid-cols-3 gap-2 text-center">
-          <div class="bg-slate-50 rounded-2xl p-3 border"><div class="text-[11px] text-slate-500 font-semibold">${over ? 'חריגה מהתקציב' : 'נותר לתקציב'}</div><div class="text-base font-extrabold ${over ? 'text-rose-600' : 'text-slate-800'}">${money(Math.abs(st.remaining))}</div></div>
-          <div class="bg-slate-50 rounded-2xl p-3 border"><div class="text-[11px] text-slate-500 font-semibold">ממוצע ליום</div><div class="text-base font-extrabold text-slate-800">${st.perDay === null || over ? '—' : money(st.perDay)}</div></div>
-          <div class="bg-slate-50 rounded-2xl p-3 border"><div class="text-[11px] text-slate-500 font-semibold">נוצל מהתקציב</div><div class="text-base font-extrabold text-slate-800">${Math.round(st.budgetedSpent / st.totalBudget * 100)}%</div></div>
+          <div class="bg-slate-50 rounded-2xl p-3 border"><div class="text-[11px] text-slate-500 font-semibold">${over ? 'חריגה מהתקציב' : 'נותר לתקציב'}</div><div class="text-base font-bold ${over ? 'text-rose-600' : 'text-slate-800'}">${money(Math.abs(st.remaining))}</div></div>
+          <div class="bg-slate-50 rounded-2xl p-3 border"><div class="text-[11px] text-slate-500 font-semibold">ממוצע ליום</div><div class="text-base font-bold text-slate-800">${st.perDay === null || over ? '—' : money(st.perDay)}</div></div>
+          <div class="bg-slate-50 rounded-2xl p-3 border"><div class="text-[11px] text-slate-500 font-semibold">נוצל מהתקציב</div><div class="text-base font-bold text-slate-800">${Math.round(st.budgetedSpent / st.totalBudget * 100)}%</div></div>
         </div>
         <div class="relative h-2.5 w-full bg-slate-100 rounded-full overflow-hidden" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100">
           <div class="${bar} h-full rounded-full" style="width:${pct}%"></div>
@@ -2454,7 +2480,7 @@
       box.innerHTML = `<h3 class="text-xs font-bold text-slate-400 uppercase">הוצאות לפי אדם</h3>` + keys.sort((a, b) => totals[b] - totals[a]).map(k => `
         <div class="flex justify-between items-center bg-slate-50 p-3 rounded-xl border text-sm">
           <span class="font-bold text-slate-700">${esc(k === 'UNKNOWN' ? 'לא ידוע' : personName(k))} <span class="text-[11px] font-medium text-slate-400">${Math.round(totals[k] / sum * 100)}%</span></span>
-          <span class="font-extrabold text-slate-900">${money(totals[k])}</span>
+          <span class="font-bold text-slate-900">${money(totals[k])}</span>
         </div>`).join('');
     }
 
@@ -2515,7 +2541,7 @@
               <div class="text-[11px] text-slate-400 truncate">${esc(t.date)} • ${esc(t.paymentMethod || '-')}${t.createdBy ? ' • ' + esc(personName(t.createdBy)) : ''}${t.description && t.description !== '-' ? ' • ' + esc(t.description) : ''}</div>
             </div>
           </div>
-          <div class="font-extrabold shrink-0 ${isExpense ? 'text-rose-600' : 'text-emerald-600'}">${money(isExpense ? -t.amount : t.amount)}</div>`;
+          <div class="font-bold shrink-0 ${isExpense ? 'text-rose-600' : 'text-emerald-600'}">${money(isExpense ? -t.amount : t.amount)}</div>`;
         container.appendChild(div);
       });
     }
@@ -2528,7 +2554,7 @@
       entries.forEach(([cat, val]) => {
         const row = document.createElement('div');
         row.className = "flex justify-between items-center bg-slate-50 p-3.5 rounded-xl border text-sm";
-        row.innerHTML = `<div class="flex items-center gap-2 font-bold text-slate-700"><span>${CATEGORY_ICONS[cat] || '📁'}</span><span>${esc(cat)}</span><span class="text-[11px] font-medium text-slate-400">${Math.round(val / total * 100)}%</span></div><span class="font-extrabold text-slate-900">${money(val)}</span>`;
+        row.innerHTML = `<div class="flex items-center gap-2 font-bold text-slate-700"><span>${CATEGORY_ICONS[cat] || '📁'}</span><span>${esc(cat)}</span><span class="text-[11px] font-medium text-slate-400">${Math.round(val / total * 100)}%</span></div><span class="font-bold text-slate-900">${money(val)}</span>`;
         listDiv.appendChild(row);
       });
     }
@@ -2560,7 +2586,7 @@
           <td class="p-4">${esc(t.subCategory)}</td>
           <td class="p-4 font-medium">${t.recurringId ? '<span title="תנועה קבועה">🔁</span> ' : ''}${esc(t.description)}</td>
           <td class="p-4 text-xs text-slate-500">${esc(personName(t.createdBy))}</td>
-          <td class="p-4 font-extrabold ${isExpense ? 'text-rose-600' : 'text-emerald-600'}">${money(isExpense ? -t.amount : t.amount)}</td>
+          <td class="p-4 font-bold ${isExpense ? 'text-rose-600' : 'text-emerald-600'}">${money(isExpense ? -t.amount : t.amount)}</td>
           <td class="p-4 text-center">
             <button onclick="editTransaction('${esc(t.id)}')" aria-label="ערוך" class="text-indigo-500 p-1"><i class="fa-solid fa-pen"></i></button>
             <button onclick="deleteTransaction('${esc(t.id)}')" aria-label="מחק" class="text-rose-500 p-1"><i class="fa-regular fa-trash-can"></i></button>
