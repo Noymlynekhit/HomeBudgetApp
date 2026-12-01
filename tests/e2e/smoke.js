@@ -1,7 +1,8 @@
 const { chromium } = require('playwright');
 const path = require('path');
 // שימוש: node tests/e2e/smoke.js [נתיב ל-index.html]  (דורש: npm i -D playwright)
-const PAGE = 'file://' + path.resolve(process.argv[2] || path.join(__dirname, '..', '..', 'index.html'));
+const { start } = require('./static-server');
+let PAGE = '', BASE = '';
 
 const fakeApp = `export const initializeApp = () => ({});`;
 const fakeFirestore = `
@@ -42,6 +43,7 @@ export const getFunctions = () => ({});
 export const httpsCallable = (f, name) => async (data) => { if (name === 'aiHealth') return { data: { ok: true, report: 'מפתח: AQ. (פורמט חדש), אורך 53\\n✅ gemini-2.5-flash: עובד (800ms)' } }; window.__fnCalls = (window.__fnCalls || []); window.__fnCalls.push({ name, data }); if (window.__fnMode === 'missing') { const e = new Error('not found'); e.code = 'functions/not-found'; throw e; } if (window.__fnMode === 'denied') { const e = new Error('אין הרשאה'); e.code = 'functions/permission-denied'; throw e; } return { data: { text: 'תשובה מהשרת' } }; };`;
 
 (async () => {
+  const srv = await start(); BASE = srv.base; PAGE = BASE + '/index.html';
   const browser = await chromium.launch();
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
@@ -52,7 +54,7 @@ export const httpsCallable = (f, name) => async (data) => { if (name === 'aiHeal
 
   await page.route('**/*', route => {
     const u = route.request().url();
-    if (u.startsWith('file://')) return route.continue();
+    if (u.startsWith(BASE)) return route.continue();
     const js = b => route.fulfill({ contentType: 'application/javascript', body: b });
     if (u.includes('firebase-app.js')) return js(fakeApp);
     if (u.includes('firebase-firestore.js')) return js(fakeFirestore);
@@ -321,4 +323,5 @@ export const httpsCallable = (f, name) => async (data) => { if (name === 'aiHeal
   console.log(errors.length ? 'JS ERRORS:\n' + errors.join('\n') : 'no JS errors');
   if (errors.length) process.exitCode = 1;
   await browser.close();
+  srv.close();
 })();
