@@ -6,9 +6,6 @@ const path = require('path');
 
 function buildDemo(html) {
   let out = html.replace(/https:\/\/www\.gstatic\.com\/firebasejs\/[\d.]+\/firebase-(app|auth|firestore|functions)\.js/g, './js/demo/firebase-$1.js');
-  const swCheck = "'serviceWorker' in navigator && location.protocol.startsWith('http')";
-  if (!out.includes(swCheck)) throw new Error('לא נמצאה רישום service worker');
-  out = out.replace(swCheck, 'false'); // בדמו אין service worker
   out = out.replace('<link rel="manifest" href="manifest.webmanifest">', '');
   out = out.replace('<head>', '<head>\n  <script src="js/demo/shim.js"></script>');
   out = out.replace(/<title>(.*?)<\/title>/, '<title>$1 (הדגמה)</title>');

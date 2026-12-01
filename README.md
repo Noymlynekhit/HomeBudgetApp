@@ -108,8 +108,21 @@ Every pull request and every push to `main` runs all of the above on GitHub Acti
 ## Project layout
 
 ```
-index.html              the app (UI and wiring)
+index.html              page structure (markup only)
+styles/app.css          styles, including dark mode
 js/budget-logic.js      pure business logic, shared with the server
+js/app/                 the app, one file per area
+  core.js               constants, state, helpers
+  auth.js               sign-in and houses
+  data.js               realtime sync, transactions, rendering
+  planning.js           monthly planning
+  recurring.js          recurring transactions
+  savings.js            savings goals
+  period-report.js      period reports
+  charts.js             charts
+  ai.js                 AI advisor, receipts
+  settings.js, categories.js, ui.js
+js/demo/                in-memory Firebase and fake data for demo.html
 sw.js, manifest.*       PWA
 firestore.rules         security rules
 functions/              Cloud Functions (AI advisor, health check)
@@ -118,10 +131,6 @@ functions/              Cloud Functions (AI advisor, health check)
   lib/gemini.js         model discovery, fallback and retries
 tests/                  unit and browser tests
 ```
-
-## Demo mode
-
-`demo.html` is generated from `index.html` by `scripts/build-demo.js`. It is the same app, but the Firebase modules are swapped for in-memory fakes (`js/demo/`) with made-up data that is always relative to today's date. Browser storage is isolated, so visiting the demo never touches the real app's settings. The AI advisor in the demo answers from the same fake data, without a server. A test fails if `demo.html` is out of date: run `npm run build:demo` after changing `index.html`.
 
 ## Running it yourself
 
