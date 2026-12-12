@@ -8,7 +8,17 @@ A household budget app that my partner and I use every day. It is built in Hebre
 
 **Try the demo (fake data, nothing is saved):** https://noymlynekhit.github.io/HomeBudgetApp/demo.html
 
-> Screenshots will be added from the demo, so no personal finances end up on GitHub.
+## Screenshots
+
+All screenshots come from the demo, which uses made-up data (no real finances).
+
+| Monthly planning | Period report |
+| --- | --- |
+| <img src="docs/screenshots/monthly-planning.png" alt="Monthly planning with a live summary" width="360"> | <img src="docs/screenshots/report-summary.png" alt="Period report with comparison to the previous period" width="480"> |
+
+| Spending by category | Trends |
+| --- | --- |
+| <img src="docs/screenshots/category-breakdown.png" alt="Donut chart of spending by category" width="480"> | <img src="docs/screenshots/trends.png" alt="Income and expenses over the last cycles" width="480"> |
 
 ## Why I built it
 
