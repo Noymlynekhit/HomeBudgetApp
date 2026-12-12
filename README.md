@@ -111,6 +111,7 @@ Every pull request and every push to `main` runs all of the above on GitHub Acti
 index.html              page structure (markup only)
 styles/app.css          styles, including dark mode
 js/budget-logic.js      pure business logic, shared with the server
+js/firebase-init.js     Firebase setup (Auth, Firestore, Functions)
 js/app/                 the app, one file per area
   core.js               constants, state, helpers
   auth.js               sign-in and houses
