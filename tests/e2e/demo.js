@@ -37,6 +37,11 @@ const server = http.createServer((req, res) => {
   check('המאזן מחושב', await page.evaluate(() => /\d/.test(document.getElementById('netBalanceDisplay').textContent) && document.getElementById('totalIncomeDisplay').textContent !== '₪0'));
   check('אין כפילויות מתנועות קבועות', await page.evaluate(() => { const ids = [...window.__fake.docs.keys()].filter(k => k.includes('rec_')); return new Set(ids).size === ids.length; }));
   check('אחסון הדפדפן בדמו מבודד', await page.evaluate(() => window.__DEMO__ === true && localStorage.getItem('budget_house_code') === 'demo-home'));
+  check('כותרת הדמו ידידותית', await page.evaluate(() => document.getElementById('greetingTitle').textContent.includes('דנה ויובל')));
+  const sel = await page.evaluate(() => document.getElementById('selectedMonth').value);
+  const age = await page.evaluate(() => { const BL = window.BudgetLogic, t = new Date(); return (t - BL.cycleRange(BL.cycleKeyForDate(`${t.getFullYear()}-${BL.pad(t.getMonth() + 1)}-${BL.pad(t.getDate())}`, 10), 10).start) / 86400000; });
+  const cur = await page.evaluate(() => { const BL = window.BudgetLogic, t = new Date(); return BL.cycleKeyForDate(`${t.getFullYear()}-${BL.pad(t.getMonth() + 1)}-${BL.pad(t.getDate())}`, 10); });
+  check('הדמו נפתח על מחזור עם נתונים מלאים', age < 14 ? sel !== cur : sel === cur, `selected=${sel} current=${cur} age=${Math.round(age)}d`);
   const ans = await page.evaluate(async () => askAssistant('מה 5 ההוצאות הגדולות במחזור?'));
   check('יועץ הדמו עונה מהנתונים', /1\./.test(ans) && /₪/.test(ans), ans.split('\n')[1]);
   await page.evaluate(() => { document.getElementById('amount').value = '77'; });
