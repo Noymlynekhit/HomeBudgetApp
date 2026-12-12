@@ -222,6 +222,10 @@ export const httpsCallable = (f, name) => async (data) => { if (name === 'aiHeal
   check('סיכום תקופה הוא ברירת המחדל', await page.isVisible('#reportViewPeriod'));
   const kpis = await page.textContent('#periodKpis');
   check('KPI הכנסות והוצאות מוצגים', kpis.includes('הכנסות') && kpis.includes('הוצאות') && kpis.includes('נשאר בצד'));
+  check('תקופה שעוד לא הסתיימה מציגה הערה על השוואה חלקית', kpis.includes('עוד לא הסתיימה') && /עברו \d+ מתוך \d+ ימים/.test(kpis));
+  await page.evaluate(() => stepReportPeriod(-1));
+  check('תקופה שהסתיימה בלי הערה', !(await page.textContent('#periodKpis')).includes('עוד לא הסתיימה'));
+  await page.evaluate(() => stepReportPeriod(1));
   await page.evaluate(() => setReportPeriod('year'));
   check('תקופה שנתית מציגה גרף חודשים', await page.isVisible('#periodCyclesCard'));
   check('כותרת שנה', (await page.textContent('#periodTitle')).includes('2026'));

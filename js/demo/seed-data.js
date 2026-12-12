@@ -52,7 +52,7 @@ export function buildSeed(BL, now = new Date()) {
 
   const mkPlan = key => ({ expectedIncome: 20700, categoryBudgets: { 'אוכל וקניות': 3300, 'תחבורה': 1000, 'פנאי ושונות': 900, 'הוצאות בית': 6300, 'תקשורת': 250, 'בריאות': 200, 'ביטוחים ואחריות': 400 }, subCaps: { 'אוכל וקניות > סופרמרקט': 2300, 'אוכל וקניות > מסעדות ובתי קפה': 600, 'תחבורה > דלק': 750 }, manualCats: ['הוצאות בית', 'תקשורת', 'בריאות', 'ביטוחים ואחריות', 'פנאי ושונות'] });
   const house = {
-    houseCode: HOUSE, memberEmails: [dana, yuval], cycleStartDay: CD, caps: {},
+    houseCode: HOUSE, displayName: 'הבית של דנה ויובל', memberEmails: [dana, yuval], cycleStartDay: CD, caps: {},
     paymentMethods: ['אשראי', 'מזומן / העברה', 'הוראת קבע'],
     memberProfiles: [{ email: dana, name: 'דנה' }, { email: yuval, name: 'יובל' }],
     monthlyPlans: Object.fromEntries(keys.slice(1).map(k => [k, mkPlan(k)])),

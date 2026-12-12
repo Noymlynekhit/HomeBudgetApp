@@ -64,7 +64,13 @@ function renderPeriodReport() {
       ${extra ? `<div class="text-[11px] text-slate-500">${extra}</div>` : ''}
       <div>${delta}</div>
     </div>`;
-  $('periodKpis').innerHTML =
+  // תקופה שעוד לא הסתיימה מושווית לתקופה קודמת שלמה, ולכן ההשוואה נראית טובה ממה שהיא באמת
+  const todayStr = localDateStr();
+  const partialNote = todayStr < localDateStr(last) && todayStr >= localDateStr(first)
+    ? (() => { const done = Math.round((new Date(todayStr) - first) / 86400000) + 1, total = Math.round((last - first) / 86400000) + 1;
+        return `<div class="sm:col-span-3 bg-amber-50 border border-amber-200 text-amber-800 rounded-2xl px-4 py-2 text-xs font-semibold">התקופה עוד לא הסתיימה (עברו ${done} מתוך ${total} ימים), ולכן ההשוואה לתקופה הקודמת חלקית.</div>`; })()
+    : '';
+  $('periodKpis').innerHTML = partialNote +
     kpi('הכנסות', money(cur.income), 'text-slate-800', '', deltaHtml(cur.income, prev.income, true)) +
     kpi('הוצאות', money(spend), 'text-slate-800', saved > 0 ? `ועוד ${money(saved)} שהופקדו לחיסכון` : '', deltaHtml(spend, prevSpend, false)) +
     kpi('נשאר בצד', money(kept), kept < 0 ? 'text-rose-600' : 'text-emerald-600', rate === null ? '' : `${rate}% מההכנסות`, deltaHtml(kept, prevKept, true));
